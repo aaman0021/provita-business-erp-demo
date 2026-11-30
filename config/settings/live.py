@@ -17,8 +17,9 @@ from .base import ALLOWED_HOSTS, MIDDLEWARE, SECRET_KEY, env  # noqa: E402
 DEBUG = False
 ADMIN_SITE_ENABLED = False  # Django's own admin site is for developers only; the ERP does not need it
 
-if len(SECRET_KEY) < 50 or SECRET_KEY.startswith("change-me"):
-    raise RuntimeError("DJANGO_SECRET_KEY must be a new random text of at least 50 characters on the live site.")
+# 40 characters still allows a 256-bit key in base64 (44 characters), which is what hosts generate.
+if len(SECRET_KEY) < 40 or SECRET_KEY.startswith("change-me"):
+    raise RuntimeError("DJANGO_SECRET_KEY must be a new random text of at least 40 characters on the live site.")
 
 
 def database_from_url(url: str) -> dict:

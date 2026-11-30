@@ -24,7 +24,7 @@ The Docker database stays on the PC for development. The live site uses its own 
    $env:DJANGO_SETTINGS_MODULE="config.settings.live"; $env:DATABASE_URL="<connection string>"
    ```
    ```powershell
-   $env:DJANGO_SECRET_KEY="<any random text of 50+ characters>"; $env:DEFAULT_EMPLOYEE_PASSWORD="<same as on Render>"
+   $env:DJANGO_SECRET_KEY="<any random text of 40+ characters>"; $env:DEFAULT_EMPLOYEE_PASSWORD="<same as on Render>"
    ```
    ```powershell
    $env:DJANGO_SUPERUSER_PASSWORD="<admin password>"; .venv\Scripts\python.exe manage.py createsuperuser --noinput --employee_id <employee-id> --full_name "System Administrator"

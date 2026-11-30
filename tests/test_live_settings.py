@@ -48,6 +48,12 @@ def test_live_settings_are_strict():
     assert got["min_length"] == 8  # the owner's password rule is the same as in development
 
 
+def test_key_generated_by_the_host_is_accepted():
+    """Hosts generate 256-bit keys, 44 characters in base64; a limit of 50 stopped the first deploy (DEF-017)."""
+    result = run(["-c", SHOW], DJANGO_SECRET_KEY="mJ3v8QzT1xYp5LwK9sRb2NcF7hGd4VaE6uZo0XiCqPk=")
+    assert result.returncode == 0, result.stderr
+
+
 def test_deploy_check_has_only_the_two_accepted_hsts_notes():
     """W005/W021 (HSTS for subdomains, preload) do not apply to a host's shared domain."""
     result = run(["manage.py", "check", "--deploy"])
