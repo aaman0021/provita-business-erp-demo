@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% load erp_tags humanize %}
+{% block title %}{{ report.title }}{% endblock %}
+{% block page_title %}{{ report.title }}{% endblock %}
+{% block page_icon %}{{ report.icon }}{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb"><ol class="breadcrumb">
+  {% if report.key == "activity" %}
+  <li class="breadcrumb-item"><a href="{% url 'core:module' 'administration' %}">Administration</a></li>
+  {% else %}
+  <li class="breadcrumb-item"><a href="{% url 'core:module' 'reports' %}">Reports</a></li>
+  {% endif %}
+  <li class="breadcrumb-item active" aria-current="page">{{ report.title }}</li>
+</ol></nav>
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <div><h2 class="section-title">{{ report.title }}</h2><div class="text-body-secondary small">{{ report.description }}</div></div>
+  {% if can_export %}
+  <a class="btn btn-primary" href="{% url 'reports:'|add:report.key|add:'_export' %}?{{ export_query }}"><i class="bi bi-download me-1"></i> Export CSV</a>
+  {% endif %}
+</div>
+
+<form method="get" class="table-toolbar accent-{{ report.accent }}" role="search">
+  {% if form.non_field_errors %}<div class="alert alert-danger py-2 mb-2" role="alert">{% for e in form.non_field_errors %}{{ e }} {% endfor %}</div>{% endif %}
+  <div class="row g-2 align-items-end">
+    {% for field in form %}
+      {% if field.field.widget.input_type == "checkbox" %}
+      <div class="col-sm-6 col-lg-auto"><div class="form-check mb-2">{{ field }}<label class="form-check-label" for="{{ field.id_for_label }}">{{ field.label }}</label></div></div>
+      {% else %}
+      <div class="col-sm-6 col-lg">
+        <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+        {{ field }}
+        {% for e in field.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}
+      </div>
+      {% endif %}
+    {% endfor %}
+    <div class="col-sm-6 col-lg-auto d-grid"><button class="btn btn-dark" type="submit"><i class="bi bi-funnel me-1"></i> Show</button></div>
+  </div>
+</form>
+
+{% if totals %}
+<div class="row g-3 my-1">
+  {% for t in totals %}
+  <div class="col-sm-6 col-xl"><div class="card kpi-card accent-{{ t.accent }}"><span class="kpi-icon"><i class="bi {{ t.icon }}"></i></span><div><div class="kpi-label">{{ t.label }}</div><div class="kpi-value text-nowrap">{% if t.kind == "money" %}{{ t.value|money }}{% else %}{{ t.value|intcomma }}{% endif %}</div></div></div></div>
+  {% endfor %}
+</div>
+{% endif %}
+
+<div class="card table-card accent-{{ report.accent }} mt-3">
+  <div class="table-responsive">
+    <table class="table data-table mb-0">
+      <thead>
+        <tr>{% for c in report.columns %}<th scope="col" class="{% if c.kind == 'num' or c.kind == 'money' %}num{% endif %}{% if c.wide_only %} d-none d-lg-table-cell{% endif %}">{{ c.label }}</th>{% endfor %}</tr>
+      </thead>
+      <tbody>
+      {% for r in rows %}
+        <tr>
+          {% for c, v in r %}
+          <td class="{% if c.kind == 'num' or c.kind == 'money' %}num{% endif %}{% if c.wide_only %} d-none d-lg-table-cell{% endif %}">
+            {% if v is None or v == "" %}<span class="text-body-secondary">—</span>
+            {% elif c.kind == "link" %}<a class="sku" href="{{ v.url }}">{{ v.text }}</a>
+            {% elif c.kind == "status" %}{% status_badge v.code v.label %}
+            {% elif c.kind == "money" %}{{ v|money }}
+            {% elif c.kind == "num" %}{{ v|intcomma }}
+            {% elif c.kind == "datetime" %}<span class="text-nowrap">{{ v|date:"d M Y H:i" }}</span>
+            {% elif c.kind == "date" %}<span class="text-nowrap">{{ v|date:"d M Y" }}</span>
+            {% else %}{{ v }}{% endif %}
+          </td>
+          {% endfor %}
+        </tr>
+      {% empty %}
+        <tr><td colspan="{{ report.columns|length }}" class="empty-state"><i class="bi {{ report.icon }}"></i>{% if page is None %}Correct the filters above to see the report.{% else %}Nothing matches these filters.{% endif %}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% if page %}{% include "includes/pagination.html" with noun=report.noun noun_plural=report.noun_plural %}{% endif %}
+{% endblock %}

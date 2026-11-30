@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% load erp_tags %}
+{% block title %}Purchase invoices{% endblock %}
+{% block page_title %}Purchase invoices{% endblock %}
+{% block page_icon %}bi-file-earmark-ruled{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb"><ol class="breadcrumb">
+  <li class="breadcrumb-item"><a href="{% url 'core:module' 'procurement' %}">Procurement</a></li>
+  <li class="breadcrumb-item active" aria-current="page">Purchase Invoice</li>
+</ol></nav>
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <div><h2 class="section-title">Purchase invoices</h2><div class="text-body-secondary small">One supplier bill per goods receipt, matched to the order price and the received quantities (three-way match). Each invoice posts Dr Goods received not invoiced / Cr Accounts payable.</div></div>
+  <div class="text-end"><div class="small text-body-secondary">Still owed to suppliers</div><div class="fs-5 fw-semibold">{{ owed|money }}</div></div>
+</div>
+
+{% if pending %}
+<div class="card mb-3 border-warning-subtle">
+  <div class="card-header"><i class="bi bi-hourglass-split me-1"></i> Goods receipts not invoiced yet ({{ pending_count }})</div>
+  <ul class="list-group list-group-flush">
+    {% for grn in pending %}
+    <li class="list-group-item d-flex flex-wrap justify-content-between align-items-center gap-2">
+      <span><a class="sku" href="{% url 'purchasing:grn_detail' grn.pk %}">{{ grn }}</a> {{ grn.purchase_order.supplier.name }} · {{ grn.received_date|date:"d M Y" }}</span>
+      <a class="btn btn-sm btn-primary" href="{% url 'purchasing:pi_create' grn.pk %}"><i class="bi bi-plus-lg me-1"></i> Enter invoice</a>
+    </li>
+    {% endfor %}
+  </ul>
+</div>
+{% endif %}
+
+<form method="get" class="table-toolbar accent-amber" role="search"><div class="row g-2">
+  <div class="col-md-7"><input type="search" name="q" value="{{ filter_form.q.value|default:'' }}" class="form-control" placeholder="Invoice no., supplier, GRN" aria-label="Search"></div>
+  <div class="col-md-3"><select name="status" class="form-select" aria-label="Status">{% for value, label in filter_form.fields.status.choices %}<option value="{{ value }}" {% if filter_form.status.value == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+  <div class="col-md-2 d-grid"><button class="btn btn-dark" type="submit"><i class="bi bi-funnel me-1"></i> Filter</button></div>
+</div></form>
+
+<div class="card table-card accent-amber">
+  <div class="table-responsive">
+    <table class="table data-table mb-0">
+      <thead><tr><th scope="col">Number</th><th scope="col">Supplier</th><th scope="col">Supplier inv.</th><th scope="col">GRN</th><th scope="col">Date</th><th scope="col">Due</th><th scope="col" class="num">Amount (৳)</th><th scope="col" class="num">Outstanding (৳)</th><th scope="col">Status</th></tr></thead>
+      <tbody>
+      {% for inv in page %}
+        <tr>
+          <td><a class="sku" href="{% url 'purchasing:pi_detail' inv.pk %}">{{ inv }}</a></td>
+          <td>{{ inv.supplier.name }}</td>
+          <td>{{ inv.supplier_invoice_no }}</td>
+          <td class="sku">{{ inv.goods_receipt }}</td>
+          <td class="text-nowrap">{{ inv.invoice_date|date:"d M Y" }}</td>
+          <td class="text-nowrap">{{ inv.due_date|date:"d M Y" }}</td>
+          <td class="num">{{ inv.amount|money }}</td>
+          <td class="num">{{ inv.outstanding|money }}</td>
+          <td>{% status_badge inv.status inv.get_status_display %}</td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="9" class="empty-state"><i class="bi bi-file-earmark-ruled"></i>No invoices match.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% include "includes/pagination.html" with noun="invoice" noun_plural="invoices" %}
+{% endblock %}

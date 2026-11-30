@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% load erp_tags %}
+{% block title %}{{ trip }}{% endblock %}
+{% block page_title %}Distribution trip{% endblock %}
+{% block page_icon %}bi-geo-alt{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb"><ol class="breadcrumb">
+  <li class="breadcrumb-item"><a href="{% url 'core:module' 'distribution' %}">Distribution</a></li>
+  <li class="breadcrumb-item"><a href="{% url 'distribution:trip_list' %}">Distribution Trips</a></li>
+  <li class="breadcrumb-item active" aria-current="page">{{ trip }}</li>
+</ol></nav>
+
+<div class="card module-banner mb-3 accent-blue">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+    <div class="d-flex align-items-center gap-3">
+      <span class="module-icon"><i class="bi bi-geo-alt"></i></span>
+      <div>
+        <div class="eyebrow">{{ trip.trip_date|date:"d M Y" }}{% if trip.vehicle %} · {{ trip.vehicle }} · {{ trip.driver.employee.full_name }}{% if trip.helper %} + {{ trip.helper.employee.full_name }}{% endif %}{% endif %}{% if trip.distance_km %} · {{ trip.distance_km }} km{% endif %}</div>
+        <h2>{{ trip }} · {{ trip.route }}</h2>
+        <div class="d-flex flex-wrap align-items-center gap-2">{% status_badge trip.status trip.get_status_display %}{% if trip.notes %}<span class="text-body-secondary">{{ trip.notes }}</span>{% endif %}</div>
+      </div>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+      {% if can_dispatch %}<form method="post" action="{% url 'distribution:trip_dispatch' trip.pk %}" data-confirm="Send {{ trip }} on the road?">{% csrf_token %}<button class="btn btn-primary" type="submit"><i class="bi bi-truck me-1"></i> Dispatch trip</button></form>{% endif %}
+      {% if can_bill %}<a class="btn btn-primary" href="{% url 'distribution:bill_create' trip.pk %}"><i class="bi bi-receipt-cutoff me-1"></i> Trip bill</a>{% endif %}
+      {% if bill %}<a class="btn btn-outline-primary" href="{% url 'accounting:voucher_detail' bill.voucher.pk %}"><i class="bi bi-receipt-cutoff me-1"></i> {{ bill }} · {{ bill.amount|money }}</a>{% endif %}
+      {% if can_cancel %}<form method="post" action="{% url 'distribution:trip_cancel' trip.pk %}" data-confirm="Cancel {{ trip }}?">{% csrf_token %}<button class="btn btn-outline-secondary" type="submit"><i class="bi bi-slash-circle me-1"></i> Cancel</button></form>{% endif %}
+    </div>
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-7">
+    {% if complete_form %}<form method="post" action="{% url 'distribution:trip_complete' trip.pk %}" data-confirm="Complete {{ trip }}? Ticked deliveries become Delivered; the others come back.">{% csrf_token %}{% endif %}
+    <div class="card table-card accent-blue mb-3">
+      <div class="card-header"><i class="bi bi-pin-map me-1"></i> Stops{% if complete_form %} — tick what reached the customer{% endif %}</div>
+      <div class="table-responsive">
+        <table class="table data-table mb-0">
+          <thead><tr>{% if complete_form %}<th scope="col">Delivered</th>{% endif %}<th scope="col">#</th><th scope="col">Delivery</th><th scope="col">Customer</th><th scope="col">Address</th><th scope="col">Result</th></tr></thead>
+          <tbody>
+          {% for s in stops %}
+            <tr>
+              {% if complete_form %}<td><input class="form-check-input" type="checkbox" name="delivered" value="{{ s.pk }}" checked aria-label="{{ s.delivery }} delivered"></td>{% endif %}
+              <td>{{ s.sequence }}</td>
+              <td><a class="sku" href="{% url 'sales:delivery_detail' s.delivery.pk %}">{{ s.delivery }}</a></td>
+              <td>{{ s.delivery.sales_order.customer.name }}</td>
+              <td class="small">{{ s.delivery.sales_order.customer.address|default:"—" }}</td>
+              <td>{% if s.delivered is True %}{% status_badge "DELIVERED" "Delivered" %}{% elif s.delivered is False %}{% status_badge "REJECTED" "Brought back" %}{% else %}—{% endif %}</td>
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    {% if complete_form %}
+      <div class="card mb-3"><div class="card-body d-flex flex-wrap align-items-end gap-3">
+        <div>{% include "includes/field.html" with field=complete_form.distance_km %}</div>
+        <button class="btn btn-success" type="submit"><i class="bi bi-flag me-1"></i> Complete trip</button>
+      </div></div>
+    </form>
+    {% endif %}
+  </div>
+  <div class="col-lg-5">
+    {% if assign_form %}
+    <form method="post" action="{% url 'distribution:trip_assign' trip.pk %}" class="card mb-3">
+      {% csrf_token %}
+      <div class="card-header"><i class="bi bi-diagram-3 me-1"></i> Vehicle distribution</div>
+      <div class="card-body"><div class="row g-3">
+        <div class="col-12">{% include "includes/field.html" with field=assign_form.vehicle %}</div>
+        <div class="col-6">{% include "includes/field.html" with field=assign_form.driver %}</div>
+        <div class="col-6">{% include "includes/field.html" with field=assign_form.helper %}</div>
+      </div><div class="form-text mt-2">Papers and licence must be valid on the trip date; nobody is booked twice that day.</div></div>
+      <div class="card-footer"><button class="btn btn-primary" type="submit"><i class="bi bi-check2-circle me-1"></i>Assign</button></div>
+    </form>
+    {% endif %}
+    <div class="card">
+      <div class="card-header"><i class="bi bi-clock-history me-1"></i> History</div>
+      <ul class="list-group list-group-flush">{% for entry in timeline %}<li class="list-group-item small"><span class="text-body-secondary">{{ entry.created_at|date:"d M Y H:i" }}</span> · <strong>{{ entry.get_action_display }}</strong> by {{ entry.actor_employee_id }}</li>{% empty %}<li class="list-group-item small text-body-secondary">No history yet.</li>{% endfor %}</ul>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Report damage{% endblock %}
+{% block page_title %}Report damaged or expired stock{% endblock %}
+{% block page_icon %}bi-exclamation-octagon{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb"><ol class="breadcrumb">
+  <li class="breadcrumb-item"><a href="{% url 'core:module' 'inventory' %}">Inventory</a></li>
+  <li class="breadcrumb-item"><a href="{% url 'inventory:damage_list' %}">Stock damage</a></li>
+  <li class="breadcrumb-item active" aria-current="page">New</li>
+</ol></nav>
+<div class="row"><div class="col-lg-8 col-xl-7">
+  <div class="card"><div class="card-body">
+    <form method="post" novalidate>
+      {% csrf_token %}
+      {% include "includes/form_fields.html" %}
+      <button type="submit" class="btn btn-primary"><i class="bi bi-check2 me-1"></i>Save report</button>
+      <a class="btn btn-link" href="{% url 'inventory:damage_list' %}">Cancel</a>
+    </form>
+  </div></div>
+</div></div>
+{% endblock %}

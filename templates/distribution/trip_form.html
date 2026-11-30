@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}New trip{% endblock %}
+{% block page_title %}New distribution trip{% endblock %}
+{% block page_icon %}bi-geo-alt{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb"><ol class="breadcrumb">
+  <li class="breadcrumb-item"><a href="{% url 'core:module' 'distribution' %}">Distribution</a></li>
+  <li class="breadcrumb-item"><a href="{% url 'distribution:trip_list' %}">Distribution Trips</a></li>
+  <li class="breadcrumb-item active" aria-current="page">New</li>
+</ol></nav>
+<form method="post" novalidate class="card" style="max-width: 56rem">
+  {% csrf_token %}
+  <div class="card-header"><i class="bi bi-signpost-split me-1"></i> Trip</div>
+  <div class="card-body"><div class="row g-3">
+    {% if form.non_field_errors %}<div class="col-12"><div class="alert alert-danger mb-0">{% for e in form.non_field_errors %}<div>{{ e }}</div>{% endfor %}</div></div>{% endif %}
+    <div class="col-md-3">{% include "includes/field.html" with field=form.trip_date %}</div>
+    <div class="col-md-9">{% include "includes/field.html" with field=form.route %}</div>
+    <div class="col-12">
+      <fieldset>
+        <legend class="form-label fs-6">{{ form.deliveries.label }} <span class="text-danger">*</span></legend>
+        {% for choice in form.deliveries %}<div class="form-check">{{ choice.tag }}<label class="form-check-label" for="{{ choice.id_for_label }}">{{ choice.choice_label }}</label></div>
+        {% empty %}<div class="text-body-secondary small">No dispatched delivery orders are waiting for a trip.</div>{% endfor %}
+        {% for e in form.deliveries.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}
+      </fieldset>
+    </div>
+    <div class="col-12">{% include "includes/field.html" with field=form.notes %}</div>
+  </div></div>
+  <div class="card-footer d-flex gap-2">
+    <button type="submit" class="btn btn-primary"><i class="bi bi-save me-1"></i>Plan trip</button>
+    <a class="btn btn-link" href="{% url 'distribution:trip_list' %}">Cancel</a>
+  </div>
+</form>
+{% endblock %}

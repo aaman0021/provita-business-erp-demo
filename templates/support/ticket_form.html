@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}New IT ticket{% endblock %}
+{% block page_title %}New IT ticket{% endblock %}
+{% block page_icon %}bi-ticket-detailed{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb"><ol class="breadcrumb">
+  <li class="breadcrumb-item"><a href="{% url 'core:module' 'support' %}">IT Support</a></li>
+  <li class="breadcrumb-item"><a href="{% url 'support:my_tickets' %}">My tickets</a></li>
+  <li class="breadcrumb-item active" aria-current="page">New</li>
+</ol></nav>
+<form method="post" novalidate class="card" style="max-width: 48rem">
+  {% csrf_token %}
+  <div class="card-header"><i class="bi bi-headset me-1"></i> Describe the problem</div>
+  <div class="card-body"><div class="row g-3">
+    <div class="col-12">{% include "includes/field.html" with field=form.title %}</div>
+    <div class="col-md-6">{% include "includes/field.html" with field=form.category %}</div>
+    <div class="col-md-6">{% include "includes/field.html" with field=form.priority %}</div>
+    <div class="col-12">{% include "includes/field.html" with field=form.description %}</div>
+  </div><div class="form-text mt-2">Never write a password in a ticket.</div></div>
+  <div class="card-footer d-flex gap-2">
+    <button type="submit" class="btn btn-primary"><i class="bi bi-send me-1"></i>Raise ticket</button>
+    <a class="btn btn-link" href="{% url 'support:my_tickets' %}">Cancel</a>
+  </div>
+</form>
+{% endblock %}

@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% load erp_tags %}
+{% block title %}Sales invoices{% endblock %}
+{% block page_title %}Sales invoices{% endblock %}
+{% block page_icon %}bi-receipt{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb"><ol class="breadcrumb">
+  <li class="breadcrumb-item"><a href="{% url 'core:module' 'sales' %}">Sales</a></li>
+  <li class="breadcrumb-item active" aria-current="page">Sales Invoice</li>
+</ol></nav>
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <div><h2 class="section-title">Sales invoices</h2><div class="text-body-secondary small">One invoice per delivery order, at the delivered quantities × the order prices. Each posts Dr Accounts receivable / Cr Sales; money receipts post Dr bank / Cr Accounts receivable.</div></div>
+  <div class="text-end"><div class="small text-body-secondary">Still due from customers</div><div class="fs-5 fw-semibold">{{ due|money }}</div></div>
+</div>
+
+{% if pending %}
+<div class="card mb-3 border-warning-subtle">
+  <div class="card-header"><i class="bi bi-hourglass-split me-1"></i> Delivery orders not invoiced yet ({{ pending_count }})</div>
+  <ul class="list-group list-group-flush">
+    {% for d in pending %}
+    <li class="list-group-item d-flex flex-wrap justify-content-between align-items-center gap-2">
+      <span><a class="sku" href="{% url 'sales:delivery_detail' d.pk %}">{{ d }}</a> {{ d.sales_order.customer.name }} · {{ d.delivery_date|date:"d M Y" }}</span>
+      <a class="btn btn-sm btn-primary" href="{% url 'sales:invoice_create' d.pk %}"><i class="bi bi-receipt me-1"></i> Invoice</a>
+    </li>
+    {% endfor %}
+  </ul>
+</div>
+{% endif %}
+
+<form method="get" class="table-toolbar accent-pink" role="search"><div class="row g-2">
+  <div class="col-md-7"><input type="search" name="q" value="{{ filter_form.q.value|default:'' }}" class="form-control" placeholder="Invoice or delivery number, customer" aria-label="Search"></div>
+  <div class="col-md-3"><select name="status" class="form-select" aria-label="Status">{% for value, label in filter_form.fields.status.choices %}<option value="{{ value }}" {% if filter_form.status.value == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+  <div class="col-md-2 d-grid"><button class="btn btn-dark" type="submit"><i class="bi bi-funnel me-1"></i> Filter</button></div>
+</div></form>
+
+<div class="card table-card accent-pink">
+  <div class="table-responsive">
+    <table class="table data-table mb-0">
+      <thead><tr><th scope="col">Invoice</th><th scope="col">Customer</th><th scope="col">Delivery</th><th scope="col">Date</th><th scope="col">Due</th><th scope="col" class="num">Amount (৳)</th><th scope="col" class="num">Due now (৳)</th><th scope="col">Status</th></tr></thead>
+      <tbody>
+      {% for inv in page %}
+        <tr>
+          <td><a class="sku" href="{% url 'sales:invoice_detail' inv.pk %}">{{ inv }}</a></td>
+          <td>{{ inv.customer.name }}</td>
+          <td class="sku">{{ inv.delivery }}</td>
+          <td class="text-nowrap">{{ inv.invoice_date|date:"d M Y" }}</td>
+          <td class="text-nowrap">{{ inv.due_date|date:"d M Y" }}</td>
+          <td class="num">{{ inv.amount|money }}</td>
+          <td class="num">{{ inv.outstanding|money }}</td>
+          <td>{% status_badge inv.status inv.get_status_display %}</td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="8" class="empty-state"><i class="bi bi-receipt"></i>No invoices match.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% include "includes/pagination.html" with noun="invoice" noun_plural="invoices" %}
+{% endblock %}

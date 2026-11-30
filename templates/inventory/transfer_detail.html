@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% load erp_tags humanize %}
+{% block title %}{{ transfer }}{% endblock %}
+{% block page_title %}{{ transfer.get_kind_display }}{% endblock %}
+{% block page_icon %}{% if transfer.kind == "PUTAWAY" %}bi-box-arrow-in-right{% else %}bi-arrow-left-right{% endif %}{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb"><ol class="breadcrumb">
+  <li class="breadcrumb-item"><a href="{% url 'core:module' 'inventory' %}">Inventory</a></li>
+  <li class="breadcrumb-item"><a href="{% if transfer.kind == 'PUTAWAY' %}{% url 'inventory:putaway_list' %}{% else %}{% url 'inventory:transfer_list' %}{% endif %}">{% if transfer.kind == "PUTAWAY" %}Stock putaway{% else %}Stock transfers{% endif %}</a></li>
+  <li class="breadcrumb-item active" aria-current="page">{{ transfer }}</li>
+</ol></nav>
+
+<div class="card module-banner mb-3 accent-crimson">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+    <div class="d-flex align-items-center gap-3">
+      <span class="module-icon"><i class="bi {% if transfer.kind == 'PUTAWAY' %}bi-box-arrow-in-right{% else %}bi-arrow-left-right{% endif %}"></i></span>
+      <div>
+        <div class="eyebrow">{{ transfer.get_kind_display }} · {{ transfer.transfer_date|date:"d M Y" }}</div>
+        <h2>{{ transfer }}</h2>
+        <div class="d-flex flex-wrap align-items-center gap-2">{% status_badge transfer.status transfer.get_status_display %}<span class="text-body-secondary">{{ transfer.from_warehouse.name }} → {{ transfer.to_warehouse.name }}</span></div>
+      </div>
+    </div>
+    {% if can_decide %}
+    <div class="d-flex flex-wrap gap-2">
+      <form method="post" action="{% url 'inventory:transfer_approve' transfer.pk %}" data-confirm="Approve {{ transfer }}? The stock moves now.">{% csrf_token %}<button class="btn btn-primary" type="submit"><i class="bi bi-check2-circle me-1"></i> Approve</button></form>
+      <button class="btn btn-outline-danger" type="button" data-bs-toggle="collapse" data-bs-target="#rejectBox"><i class="bi bi-x-circle me-1"></i> Reject</button>
+    </div>
+    {% endif %}
+  </div>
+  {% if can_decide %}
+  <div class="collapse mt-3" id="rejectBox">
+    <form method="post" action="{% url 'inventory:transfer_reject' transfer.pk %}">{% csrf_token %}
+      <label class="form-label" for="{{ decision_form.reason.id_for_label }}">Reason for rejecting</label>{{ decision_form.reason }}
+      <button class="btn btn-danger mt-2" type="submit">Reject</button>
+    </form>
+  </div>
+  {% endif %}
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-8">
+    <div class="card table-card accent-crimson">
+      <div class="table-responsive">
+        <table class="table data-table mb-0">
+          <thead><tr><th scope="col">SKU</th><th scope="col">Item</th><th scope="col" class="num">Quantity</th><th scope="col">Ledger</th></tr></thead>
+          <tbody>
+          {% for line in lines %}
+            <tr>
+              <td><a class="sku" href="{% url 'catalog:product_detail' line.product_id %}">{{ line.product.sku }}</a></td>
+              <td>{{ line.product.name }}</td>
+              <td class="num">{{ line.quantity|intcomma }} <small class="text-body-secondary">{{ line.product.unit }}</small></td>
+              <td class="small">{% if line.out_movement %}<span class="sku">{{ line.out_movement.reference }}</span> / <span class="sku">{{ line.in_movement.reference }}</span>{% else %}<span class="text-body-secondary">Not posted</span>{% endif %}</td>
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="card mb-3"><div class="card-body"><dl class="row details mb-0">
+      <dt class="col-5">Reference</dt><dd class="col-7">{{ transfer.reference|default:"—" }}</dd>
+      <dt class="col-5">Note</dt><dd class="col-7">{{ transfer.note|default:"—" }}</dd>
+      <dt class="col-5">Created by</dt><dd class="col-7">{{ transfer.created_by.full_name }}</dd>
+      {% if transfer.decided_by %}<dt class="col-5">Decided by</dt><dd class="col-7">{{ transfer.decided_by.full_name }} · {{ transfer.decided_at|date:"d M Y H:i" }}</dd>{% endif %}
+      {% if transfer.decision_note %}<dt class="col-5">Reason</dt><dd class="col-7">{{ transfer.decision_note }}</dd>{% endif %}
+    </dl></div></div>
+    <div class="card">
+      <div class="card-header"><i class="bi bi-clock-history me-1"></i> History</div>
+      <ul class="list-group list-group-flush">
+        {% for entry in timeline %}<li class="list-group-item small"><span class="text-body-secondary">{{ entry.created_at|date:"d M Y H:i" }}</span> · <strong>{{ entry.get_action_display }}</strong> by {{ entry.actor_employee_id }}</li>{% empty %}<li class="list-group-item small text-body-secondary">No history.</li>{% endfor %}
+      </ul>
+    </div>
+  </div>
+</div>
+{% endblock %}

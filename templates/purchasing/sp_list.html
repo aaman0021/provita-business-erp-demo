@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% load erp_tags %}
+{% block title %}Supplier payments{% endblock %}
+{% block page_title %}Supplier payments{% endblock %}
+{% block page_icon %}bi-cash-stack{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb"><ol class="breadcrumb">
+  <li class="breadcrumb-item"><a href="{% url 'core:module' 'procurement' %}">Procurement</a></li>
+  <li class="breadcrumb-item active" aria-current="page">Supplier payments</li>
+</ol></nav>
+
+<div class="mb-3"><h2 class="section-title">Supplier payments</h2><div class="text-body-secondary small">Pay open invoices from a bank or cash account — never more than is still owed. Each payment posts Dr Accounts payable / Cr the bank or cash account.</div></div>
+
+<div class="card table-card accent-amber mb-3">
+  <div class="card-header"><i class="bi bi-hourglass-split me-1"></i> Suppliers with open invoices</div>
+  <div class="table-responsive">
+    <table class="table data-table mb-0">
+      <thead><tr><th scope="col">Supplier</th><th scope="col" class="num">Open invoices</th><th scope="col" class="num">Owed (৳)</th><th scope="col"></th></tr></thead>
+      <tbody>
+      {% for s in owing %}
+        <tr><td>{{ s.name }}</td><td class="num">{{ s.open_count }}</td><td class="num">{{ s.owed|money }}</td><td class="text-end"><a class="btn btn-sm btn-primary" href="{% url 'purchasing:sp_create' s.pk %}"><i class="bi bi-cash-stack me-1"></i> Pay</a></td></tr>
+      {% empty %}
+        <tr><td colspan="4" class="empty-state"><i class="bi bi-check2-all"></i>Nothing is owed to suppliers.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<form method="get" class="table-toolbar accent-amber" role="search"><div class="row g-2">
+  <div class="col-md-10"><input type="search" name="q" value="{{ q }}" class="form-control" placeholder="Payment no., supplier or cheque reference" aria-label="Search"></div>
+  <div class="col-md-2 d-grid"><button class="btn btn-dark" type="submit"><i class="bi bi-search me-1"></i> Search</button></div>
+</div></form>
+
+<div class="card table-card accent-amber">
+  <div class="table-responsive">
+    <table class="table data-table mb-0">
+      <thead><tr><th scope="col">Number</th><th scope="col">Date</th><th scope="col">Supplier</th><th scope="col">Paid from</th><th scope="col">Reference</th><th scope="col" class="num">Amount (৳)</th><th scope="col">Voucher</th></tr></thead>
+      <tbody>
+      {% for p in page %}
+        <tr>
+          <td><a class="sku" href="{% url 'purchasing:sp_detail' p.pk %}">{{ p }}</a></td>
+          <td class="text-nowrap">{{ p.payment_date|date:"d M Y" }}</td>
+          <td>{{ p.supplier.name }}</td>
+          <td class="small">{{ p.bank_account.code }} {{ p.bank_account.name }}</td>
+          <td>{{ p.reference|default:"—" }}</td>
+          <td class="num">{{ p.amount|money }}</td>
+          <td class="sku small">{{ p.voucher|default:"—" }}</td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="7" class="empty-state"><i class="bi bi-cash-stack"></i>No payments match.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% include "includes/pagination.html" with noun="payment" noun_plural="payments" %}
+{% endblock %}

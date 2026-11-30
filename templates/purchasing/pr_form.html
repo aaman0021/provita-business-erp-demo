@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}New purchase requisition{% endblock %}
+{% block page_title %}New purchase requisition{% endblock %}
+{% block page_icon %}bi-clipboard-plus{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb"><ol class="breadcrumb">
+  <li class="breadcrumb-item"><a href="{% url 'core:module' 'procurement' %}">Procurement</a></li>
+  <li class="breadcrumb-item"><a href="{% url 'purchasing:pr_list' %}">Purchase requisition</a></li>
+  <li class="breadcrumb-item active" aria-current="page">New</li>
+</ol></nav>
+
+<form method="post" novalidate id="pr-form">
+  {% csrf_token %}
+  <div class="card mb-3">
+    <div class="card-header"><i class="bi bi-info-circle me-1"></i> Request</div>
+    <div class="card-body"><div class="row g-3">
+      <div class="col-md-4">{% include "includes/field.html" with field=header.department %}</div>
+      <div class="col-md-5">{% include "includes/field.html" with field=header.purpose %}</div>
+      <div class="col-md-3">{% include "includes/field.html" with field=header.needed_by %}</div>
+    </div></div>
+  </div>
+
+  <div class="card mb-3">
+    <div class="card-header d-flex justify-content-between align-items-center">
+      <span><i class="bi bi-list-check me-1"></i> Items <span class="text-danger">*</span></span>
+      <button type="button" class="btn btn-sm btn-outline-primary" id="add-line"><i class="bi bi-plus-lg me-1"></i>Add line</button>
+    </div>
+    <div class="card-body">
+      {{ lines.management_form }}
+      {% if lines.non_form_errors %}<div class="alert alert-danger py-2">{% for e in lines.non_form_errors %}<div>{{ e }}</div>{% endfor %}</div>{% endif %}
+      <div class="row g-2 small text-body-secondary fw-semibold d-none d-md-flex mb-1"><div class="col-md-8">Item</div><div class="col-md-3">Quantity</div><div class="col-md-1 text-center">Remove</div></div>
+      <div id="line-rows">
+        {% for f in lines %}
+        <div class="row g-2 mb-2 line-row">
+          <div class="col-md-8">{{ f.product }}{% for e in f.product.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}</div>
+          <div class="col-8 col-md-3">{{ f.quantity }}{% for e in f.quantity.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}</div>
+          <div class="col-4 col-md-1 d-flex align-items-center justify-content-md-center"><div class="form-check">{{ f.DELETE }}</div></div>
+        </div>
+        {% endfor %}
+      </div>
+      <template id="empty-line">
+        <div class="row g-2 mb-2 line-row">
+          <div class="col-md-8">{{ lines.empty_form.product }}</div>
+          <div class="col-8 col-md-3">{{ lines.empty_form.quantity }}</div>
+          <div class="col-4 col-md-1 d-flex align-items-center justify-content-md-center"><div class="form-check">{{ lines.empty_form.DELETE }}</div></div>
+        </div>
+      </template>
+      <div class="form-text">Quantities only — prices come from the supplier quotations on the comparative statement.</div>
+    </div>
+  </div>
+
+  <div class="d-flex gap-2">
+    <button type="submit" class="btn btn-primary"><i class="bi bi-save me-1"></i>Save draft</button>
+    <a class="btn btn-link" href="{% url 'purchasing:pr_list' %}">Cancel</a>
+  </div>
+</form>
+<script>
+document.getElementById("add-line").addEventListener("click", function () {
+  var total = document.getElementById("id_lines-TOTAL_FORMS");
+  var index = parseInt(total.value, 10);
+  document.getElementById("line-rows").insertAdjacentHTML("beforeend", document.getElementById("empty-line").innerHTML.replace(/__prefix__/g, index));
+  total.value = index + 1;
+});
+</script>
+{% endblock %}

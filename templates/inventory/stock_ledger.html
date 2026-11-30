@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% load erp_tags %}
+{% block title %}Stock ledger{% endblock %}
+{% block page_title %}Stock ledger{% endblock %}
+{% block page_icon %}bi-journal-arrow-down{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb"><ol class="breadcrumb">
+  <li class="breadcrumb-item"><a href="{% url 'core:module' 'inventory' %}">Inventory</a></li>
+  <li class="breadcrumb-item active" aria-current="page">Stock ledger</li>
+</ol></nav>
+
+<div class="mb-3">
+  <h2 class="section-title">Every stock movement</h2>
+  <div class="text-body-secondary small">Newest first. Movements cannot be edited or deleted.</div>
+</div>
+
+<form method="get" class="table-toolbar accent-crimson" role="search">
+  {% if filter_form.non_field_errors %}<div class="alert alert-danger py-2">{% for e in filter_form.non_field_errors %}{{ e }}{% endfor %}</div>{% endif %}
+  <div class="row g-2 align-items-end">
+    <div class="col-6 col-lg"><label class="form-label small mb-1" for="f-q">Product</label><input id="f-q" type="search" name="q" value="{{ filter_form.q.value|default:'' }}" class="form-control" placeholder="SKU or name"></div>
+    <div class="col-6 col-lg">
+      <label class="form-label small mb-1" for="f-wh">Warehouse</label>
+      <select id="f-wh" name="warehouse" class="form-select">
+        {% for value, label in filter_form.fields.warehouse.choices %}<option value="{{ value }}" {% if filter_form.warehouse.value|stringformat:"s" == value|stringformat:"s" %}selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="col-6 col-lg">
+      <label class="form-label small mb-1" for="f-type">Type</label>
+      <select id="f-type" name="movement_type" class="form-select">
+        {% for value, label in filter_form.fields.movement_type.choices %}<option value="{{ value }}" {% if filter_form.movement_type.value == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="col-6 col-lg">
+      <label class="form-label small mb-1" for="f-reason">Reason</label>
+      <select id="f-reason" name="reason" class="form-select">
+        {% for value, label in filter_form.fields.reason.choices %}<option value="{{ value }}" {% if filter_form.reason.value == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="col-6 col-lg"><label class="form-label small mb-1" for="f-from">From</label><input id="f-from" type="date" name="date_from" value="{{ filter_form.date_from.value|default:'' }}" class="form-control"></div>
+    <div class="col-6 col-lg"><label class="form-label small mb-1" for="f-to">To</label><input id="f-to" type="date" name="date_to" value="{{ filter_form.date_to.value|default:'' }}" class="form-control"></div>
+    <div class="col-lg-auto d-grid"><button class="btn btn-dark" type="submit" aria-label="Filter"><i class="bi bi-funnel"></i></button></div>
+  </div>
+</form>
+
+<div class="card table-card accent-crimson">
+  <div class="table-responsive">
+    <table class="table data-table mb-0">
+      <thead>
+        <tr>
+          <th>Ref.</th><th>Date</th><th>Product</th><th>Type</th>
+          <th>Warehouse</th><th class="num">Qty</th><th class="num" title="In this warehouse / all warehouses">Balance</th>
+          <th class="d-none d-md-table-cell">Reason</th><th class="d-none d-lg-table-cell">By</th>
+        </tr>
+      </thead>
+      <tbody>
+      {% for m in page %}
+        <tr>
+          <td class="sku small">{{ m.reference }}</td>
+          <td class="small text-nowrap">{{ m.created_at|date:"d M Y H:i" }}</td>
+          <td><a class="sku" href="{% url 'catalog:product_detail' m.product_id %}">{{ m.product.sku }}</a><div class="small text-body-secondary">{{ m.product.name|truncatechars:40 }}</div></td>
+          <td>
+            {% status_badge m.movement_type m.get_movement_type_display %}
+          </td>
+          <td class="sku small">{{ m.warehouse.code }}</td>
+          <td class="num fw-bold {% if m.quantity > 0 %}text-success{% else %}text-danger{% endif %}">{% if m.quantity > 0 %}+{% endif %}{{ m.quantity }}</td>
+          <td class="num">{{ m.warehouse_balance_after }}<span class="cell-sub">of {{ m.balance_after }}</span></td>
+          <td class="d-none d-md-table-cell small">{{ m.get_reason_display }}{% if m.note %}<div class="text-body-secondary">{{ m.note|truncatechars:50 }}</div>{% endif %}</td>
+          <td class="d-none d-lg-table-cell small">{{ m.performed_by.employee_id }}</td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="9" class="empty-state"><i class="bi bi-journal"></i>No stock movements match your filters.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% include "includes/pagination.html" with noun="movement" noun_plural="movements" %}
+{% endblock %}

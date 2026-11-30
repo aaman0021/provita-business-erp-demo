@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Page not found{% endblock %}
+{% block page_title %}Page not found{% endblock %}
+{% block page_icon %}bi-signpost-split{% endblock %}
+{% block body %}{% if user.is_authenticated %}{{ block.super }}{% else %}
+<div class="container py-5"><div class="card p-4 mx-auto error-card">
+<div class="text-center py-5">
+  <div class="display-6 mb-2">404 · Page not found</div>
+  <p class="text-body-secondary">The page you requested does not exist.</p>
+  <a class="btn btn-primary" href="{% url 'core:dashboard' %}">Back to dashboard</a>
+</div>
+</div></div>
+{% endif %}{% endblock %}
+{% block content %}<div class="card p-4">
+<div class="text-center py-5">
+  <div class="display-6 mb-2">404 · Page not found</div>
+  <p class="text-body-secondary">The page you requested does not exist.</p>
+  <a class="btn btn-primary" href="{% url 'core:dashboard' %}">Back to dashboard</a>
+</div>
+</div>{% endblock %}

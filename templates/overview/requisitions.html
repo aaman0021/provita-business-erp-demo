@@ -1,0 +1,5 @@
+<div class="row g-3">
+  <div class="col-sm-6 col-xl-4"><a class="card kpi-card accent-amber" href="{% if data.can_approve %}{% url 'requisitions:sr_approvals' %}{% else %}{% url 'requisitions:sr_list' %}?status=SUBMITTED{% endif %}"><span class="kpi-icon"><i class="bi bi-check2-square"></i></span><div><div class="kpi-label">Requisitions waiting for approval</div><div class="kpi-value">{{ data.to_approve }}</div></div></a></div>
+  <div class="col-sm-6 col-xl-4"><a class="card kpi-card accent-blue" href="{% if data.store_view %}{% url 'requisitions:sr_to_issue' %}{% else %}{% url 'requisitions:sr_list' %}?status=APPROVED{% endif %}"><span class="kpi-icon"><i class="bi bi-box-arrow-right"></i></span><div><div class="kpi-label">Waiting to be issued by the store</div><div class="kpi-value">{{ data.to_issue }}</div></div></a></div>
+  <div class="col-sm-6 col-xl-4"><a class="card kpi-card accent-emerald" href="{% url 'requisitions:sr_list' %}?mine=on"><span class="kpi-icon"><i class="bi bi-person-check"></i></span><div><div class="kpi-label">My open requisitions</div><div class="kpi-value">{{ data.mine_open }}</div></div></a></div>
+</div>

@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% load erp_tags %}
+{% block title %}Booking distribution{% endblock %}
+{% block page_title %}Booking distribution{% endblock %}
+{% block page_icon %}bi-diagram-2-fill{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb"><ol class="breadcrumb">
+  <li class="breadcrumb-item"><a href="{% url 'core:module' 'sales' %}">Sales</a></li>
+  <li class="breadcrumb-item active" aria-current="page">Booking distribution</li>
+</ol></nav>
+
+<div class="mb-3"><h2 class="section-title">Booking distribution</h2><div class="text-body-secondary small">When a hatch comes out, enter how many chicks are available. They are allocated to that hatch's open bookings first come, first served (by booking time); bookings that get nothing stay open.</div></div>
+
+<div class="row g-3 mb-3">
+  <div class="col-lg-7">
+    <div class="card table-card accent-pink">
+      <div class="card-header"><i class="bi bi-hourglass-split me-1"></i> Hatches with open bookings</div>
+      <div class="table-responsive">
+        <table class="table data-table mb-0">
+          <thead><tr><th scope="col">Hatch date</th><th scope="col">Item</th><th scope="col" class="num">Bookings</th><th scope="col" class="num">Chicks booked</th></tr></thead>
+          <tbody>
+          {% for h in hatches %}
+            <tr><td class="text-nowrap">{{ h.hatch_date|date:"d M Y" }}</td><td><span class="sku">{{ h.product__sku }}</span> {{ h.product__name }}</td><td class="num">{{ h.bookings }}</td><td class="num">{{ h.chicks }}</td></tr>
+          {% empty %}
+            <tr><td colspan="4" class="empty-state"><i class="bi bi-check2-all"></i>No open bookings.</td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-5">
+    {% if can_distribute %}
+    <form method="post" novalidate class="card">
+      {% csrf_token %}
+      <div class="card-header"><i class="bi bi-diagram-2-fill me-1"></i> Distribute a hatch</div>
+      <div class="card-body"><div class="row g-3">
+        <div class="col-12">{% include "includes/field.html" with field=form.product %}</div>
+        <div class="col-6">{% include "includes/field.html" with field=form.hatch_date %}</div>
+        <div class="col-6">{% include "includes/field.html" with field=form.available %}</div>
+      </div></div>
+      <div class="card-footer"><button class="btn btn-primary" type="submit"><i class="bi bi-check2-circle me-1"></i>Allocate</button></div>
+    </form>
+    {% else %}
+    <div class="alert alert-info">A Manager distributes the hatches.</div>
+    {% endif %}
+  </div>
+</div>
+
+<div class="card table-card accent-pink">
+  <div class="card-header"><i class="bi bi-check2-square me-1"></i> Confirmed bookings waiting for an order</div>
+  <div class="table-responsive">
+    <table class="table data-table mb-0">
+      <thead><tr><th scope="col">Booking</th><th scope="col">Customer</th><th scope="col">Item</th><th scope="col">Hatch</th><th scope="col" class="num">Booked</th><th scope="col" class="num">Allocated</th><th scope="col"></th></tr></thead>
+      <tbody>
+      {% for b in confirmed %}
+        <tr>
+          <td class="sku">{{ b }}</td><td>{{ b.customer.name }}</td><td class="sku">{{ b.product.sku }}</td><td class="text-nowrap">{{ b.hatch_date|date:"d M Y" }}</td>
+          <td class="num">{{ b.quantity }}</td><td class="num">{{ b.allocated_quantity }}</td>
+          <td class="text-end">{% if can_order %}<form method="post" action="{% url 'sales:booking_order' b.pk %}">{% csrf_token %}<button class="btn btn-sm btn-primary" type="submit"><i class="bi bi-egg me-1"></i>Make order</button></form>{% endif %}</td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="7" class="empty-state"><i class="bi bi-egg"></i>No confirmed bookings waiting.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

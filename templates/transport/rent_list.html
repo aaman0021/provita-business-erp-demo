@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% load erp_tags %}
+{% block title %}Transport rent{% endblock %}
+{% block page_title %}Transport rent{% endblock %}
+{% block page_icon %}bi-cash-coin{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb"><ol class="breadcrumb">
+  <li class="breadcrumb-item"><a href="{% url 'core:module' 'transportation' %}">Transportation</a></li>
+  <li class="breadcrumb-item active" aria-current="page">Transport rent</li>
+</ol></nav>
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <div><h2 class="section-title">Transport rent</h2><div class="text-body-secondary small">Rent paid for hired vehicles, by period. Periods of one vehicle never overlap, so no rent is paid twice. Posted at once: Dr Vehicle rent / Cr the bank or cash account.</div></div>
+  <a class="btn btn-primary" href="{% url 'transport:rent_create' %}"><i class="bi bi-plus-lg me-1"></i> Pay rent</a>
+</div>
+
+<div class="card table-card accent-cyan">
+  <div class="table-responsive">
+    <table class="table data-table mb-0">
+      <thead><tr><th scope="col">Number</th><th scope="col">Vehicle</th><th scope="col">Owner</th><th scope="col">Period</th><th scope="col">Paid on</th><th scope="col">Paid from</th><th scope="col" class="num">Amount (৳)</th><th scope="col">Voucher</th></tr></thead>
+      <tbody>
+      {% for r in page %}
+        <tr>
+          <td class="sku">{{ r }}</td>
+          <td class="sku">{{ r.vehicle }}</td>
+          <td>{{ r.vehicle.owner_name }}</td>
+          <td class="text-nowrap">{{ r.period_from|date:"d M" }} – {{ r.period_to|date:"d M Y" }}</td>
+          <td class="text-nowrap">{{ r.payment_date|date:"d M Y" }}{% if r.reference %}<span class="cell-sub">{{ r.reference }}</span>{% endif %}</td>
+          <td class="small">{{ r.paid_from.code }} {{ r.paid_from.name }}</td>
+          <td class="num">{{ r.amount|money }}</td>
+          <td>{% if r.voucher %}<a class="sku small" href="{% url 'accounting:voucher_detail' r.voucher.pk %}">{{ r.voucher }}</a>{% endif %}</td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="8" class="empty-state"><i class="bi bi-cash-coin"></i>No rent paid yet.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% include "includes/pagination.html" with noun="payment" noun_plural="payments" %}
+{% endblock %}

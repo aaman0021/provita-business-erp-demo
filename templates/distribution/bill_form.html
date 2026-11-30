@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Trip bill · {{ trip }}{% endblock %}
+{% block page_title %}Trip bill{% endblock %}
+{% block page_icon %}bi-receipt-cutoff{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb"><ol class="breadcrumb">
+  <li class="breadcrumb-item"><a href="{% url 'core:module' 'transportation' %}">Transportation</a></li>
+  <li class="breadcrumb-item"><a href="{% url 'distribution:bill_list' %}">Trip bill</a></li>
+  <li class="breadcrumb-item active" aria-current="page">{{ trip }}</li>
+</ol></nav>
+<form method="post" novalidate class="card" style="max-width: 48rem">
+  {% csrf_token %}
+  <div class="card-header"><i class="bi bi-receipt-cutoff me-1"></i> {{ trip }} · {{ trip.trip_date|date:"d M Y" }} · {{ trip.vehicle }} · {{ trip.distance_km|default:"?" }} km</div>
+  <div class="card-body"><div class="row g-3">
+    {% for field in form %}<div class="col-md-6">{% include "includes/field.html" with field=field %}</div>{% endfor %}
+  </div><div class="form-text mt-2">Amount = {{ trip.distance_km|default:"?" }} km × rate + other charges. It is posted at once.</div></div>
+  <div class="card-footer d-flex gap-2">
+    <button type="submit" class="btn btn-primary"><i class="bi bi-check2-circle me-1"></i>Record and post</button>
+    <a class="btn btn-link" href="{% url 'distribution:trip_detail' trip.pk %}">Cancel</a>
+  </div>
+</form>
+{% endblock %}

@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}Issue {{ sr }}{% endblock %}
+{% block page_title %}Store issue{% endblock %}
+{% block page_icon %}bi-box-arrow-right{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb"><ol class="breadcrumb">
+  <li class="breadcrumb-item"><a href="{% url 'core:module' 'inventory' %}">Inventory</a></li>
+  <li class="breadcrumb-item"><a href="{% url 'requisitions:sr_detail' sr.pk %}">{{ sr }}</a></li>
+  <li class="breadcrumb-item active" aria-current="page">Issue items</li>
+</ol></nav>
+
+<div class="mb-3">
+  <h2 class="section-title">Issue items for {{ sr }}</h2>
+  <div class="text-body-secondary small">{{ sr.department }} · requested by {{ sr.created_by.full_name }} · {{ sr.purpose }}. Stock is reduced as soon as you post. Suggested quantities are limited by what is in store.</div>
+</div>
+
+<form method="post" novalidate>
+  {% csrf_token %}
+  {% if form.non_field_errors %}<div class="alert alert-danger">{% for e in form.non_field_errors %}<div>{{ e }}</div>{% endfor %}</div>{% endif %}
+  <div class="row g-3">
+    <div class="col-xl-8">
+      <div class="card h-100">
+        <div class="card-header"><i class="bi bi-list-check me-1"></i> Quantities to hand out now</div>
+        <div class="table-responsive">
+          <table class="table data-table mb-0">
+            <thead><tr><th>Item</th><th class="num">Requested</th><th class="num">Already issued</th><th class="num">Still to issue</th><th class="num">In store</th><th class="col-qty">Issue now</th></tr></thead>
+            <tbody>
+            {% for line, name in form.line_fields %}
+              <tr>
+                <td><span class="sku">{{ line.product.sku }}</span><div class="small text-body-secondary">{{ line.product.name }}</div></td>
+                <td class="num">{{ line.quantity_requested }}</td>
+                <td class="num">{{ line.quantity_issued }}</td>
+                <td class="num fw-semibold">{{ line.outstanding }}</td>
+                <td class="num {% if line.product.quantity_on_hand < line.outstanding %}text-danger fw-semibold{% endif %}">{{ line.product.quantity_on_hand }} <small class="text-body-secondary">{{ line.product.unit }}</small></td>
+                <td>{% for field in form %}{% if field.name == name %}{{ field }}{% for e in field.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}{% endif %}{% endfor %}</td>
+              </tr>
+            {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+    <div class="col-xl-4">
+      <div class="card h-100"><div class="card-header"><i class="bi bi-info-circle me-1"></i> Issue details</div><div class="card-body">
+        {% include "includes/field.html" with field=form.issued_date %}
+        {% include "includes/field.html" with field=form.remarks %}
+      </div></div>
+    </div>
+  </div>
+  <div class="mt-3 d-flex gap-2">
+    <button type="submit" class="btn btn-primary"><i class="bi bi-box-arrow-right me-1"></i>Post store issue</button>
+    <a class="btn btn-link" href="{% url 'requisitions:sr_detail' sr.pk %}">Cancel</a>
+  </div>
+</form>
+{% endblock %}

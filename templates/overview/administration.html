@@ -1,0 +1,6 @@
+<div class="row g-3">
+  <div class="col-sm-6 col-xl-3"><a class="card kpi-card accent-slate" href="{% url 'accounts:employee_list' %}"><span class="kpi-icon"><i class="bi bi-people"></i></span><div><div class="kpi-label">All accounts</div><div class="kpi-value">{{ data.total }}</div></div></a></div>
+  <div class="col-sm-6 col-xl-3"><a class="card kpi-card accent-emerald" href="{% url 'accounts:employee_list' %}?status=active"><span class="kpi-icon"><i class="bi bi-person-check"></i></span><div><div class="kpi-label">Active accounts</div><div class="kpi-value">{{ data.active }}</div></div></a></div>
+  <div class="col-sm-6 col-xl-3"><a class="card kpi-card accent-violet" href="{% url 'accounts:employee_list' %}?role=ADMIN"><span class="kpi-icon"><i class="bi bi-shield-lock"></i></span><div><div class="kpi-label">Administrators</div><div class="kpi-value">{{ data.admins }}</div></div></a></div>
+  <div class="col-sm-6 col-xl-3"><a class="card kpi-card accent-crimson" href="{% url 'accounts:employee_list' %}"><span class="kpi-icon"><i class="bi bi-diagram-3"></i></span><div><div class="kpi-label">Managers · Inventory staff</div><div class="kpi-value">{{ data.managers }} · {{ data.staff }}</div></div></a></div>
+</div>

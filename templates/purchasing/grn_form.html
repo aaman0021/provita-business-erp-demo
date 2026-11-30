@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}Receive {{ po }}{% endblock %}
+{% block page_title %}Goods receipt{% endblock %}
+{% block page_icon %}bi-box-arrow-in-down{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb"><ol class="breadcrumb">
+  <li class="breadcrumb-item"><a href="{% url 'core:module' 'procurement' %}">Procurement</a></li>
+  <li class="breadcrumb-item"><a href="{% url 'purchasing:po_detail' po.pk %}">{{ po }}</a></li>
+  <li class="breadcrumb-item active" aria-current="page">Receive goods</li>
+</ol></nav>
+
+<div class="mb-3">
+  <h2 class="section-title">Receive goods against {{ po }}</h2>
+  <div class="text-body-secondary small">{{ po.supplier.name }} · Enter what actually arrived. Stock is updated as soon as you post. You cannot receive more than is outstanding.</div>
+</div>
+
+<form method="post" novalidate>
+  {% csrf_token %}
+  {% if form.non_field_errors %}<div class="alert alert-danger">{% for e in form.non_field_errors %}<div>{{ e }}</div>{% endfor %}</div>{% endif %}
+  <div class="row g-3">
+    <div class="col-xl-7">
+      <div class="card h-100">
+        <div class="card-header"><i class="bi bi-list-check me-1"></i> Quantities received now</div>
+        <div class="table-responsive">
+          <table class="table data-table mb-0">
+            <thead><tr><th>Product</th><th class="num">Ordered</th><th class="num">Already received</th><th class="num">Outstanding</th><th class="col-qty">Receive now</th></tr></thead>
+            <tbody>
+            {% for line, name in form.line_fields %}
+              <tr>
+                <td><span class="sku">{{ line.product.sku }}</span><div class="small text-body-secondary">{{ line.product.name }}</div></td>
+                <td class="num">{{ line.quantity_ordered }}</td>
+                <td class="num">{{ line.quantity_received }}</td>
+                <td class="num fw-semibold">{{ line.outstanding }} <small class="text-body-secondary">{{ line.product.unit }}</small></td>
+                <td>
+                  {% for field in form %}{% if field.name == name %}{{ field }}{% for e in field.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}{% endif %}{% endfor %}
+                </td>
+              </tr>
+            {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        <div class="card-body small text-body-secondary border-top">Put 0 for products that did not arrive in this delivery.</div>
+      </div>
+    </div>
+    <div class="col-xl-5">
+      <div class="card h-100"><div class="card-header"><i class="bi bi-truck me-1"></i> Delivery details</div><div class="card-body">
+        <div class="row g-2">
+          <div class="col-6">{% include "includes/field.html" with field=form.received_date %}</div>
+          <div class="col-6">{% include "includes/field.html" with field=form.delivery_challan_no %}</div>
+          <div class="col-6">{% include "includes/field.html" with field=form.vehicle_no %}</div>
+          <div class="col-6">{% include "includes/field.html" with field=form.driver_name %}</div>
+          <div class="col-6">{% include "includes/field.html" with field=form.driver_phone %}</div>
+          <div class="col-12">{% include "includes/field.html" with field=form.remarks %}</div>
+        </div>
+      </div></div>
+    </div>
+  </div>
+  <div class="mt-3 d-flex gap-2">
+    <button type="submit" class="btn btn-primary" data-confirm-submit><i class="bi bi-box-arrow-in-down me-1"></i>Post goods receipt</button>
+    <a class="btn btn-link" href="{% url 'purchasing:po_detail' po.pk %}">Cancel</a>
+  </div>
+</form>
+{% endblock %}

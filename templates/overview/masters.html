@@ -1,0 +1,6 @@
+<div class="row g-3">
+  <div class="col-sm-6 col-xl-3"><a class="card kpi-card accent-teal" href="{% url 'catalog:product_list' %}?status=active"><span class="kpi-icon"><i class="bi bi-box-seam"></i></span><div><div class="kpi-label">Active products</div><div class="kpi-value">{{ data.products }}</div></div></a></div>
+  <div class="col-sm-6 col-xl-3"><a class="card kpi-card accent-amber" href="{% url 'catalog:product_list' %}?stock=LOW&amp;status=active"><span class="kpi-icon"><i class="bi bi-exclamation-triangle"></i></span><div><div class="kpi-label">Low stock · Out of stock</div><div class="kpi-value">{{ data.low }} · {{ data.out }}</div></div></a></div>
+  <div class="col-sm-6 col-xl-3"><a class="card kpi-card accent-slate" href="{% url 'catalog:category_list' %}"><span class="kpi-icon"><i class="bi bi-tags"></i></span><div><div class="kpi-label">Active categories</div><div class="kpi-value">{{ data.categories }}</div></div></a></div>
+  <div class="col-sm-6 col-xl-3"><a class="card kpi-card accent-violet" href="{% url 'suppliers:supplier_list' %}?status=active"><span class="kpi-icon"><i class="bi bi-truck"></i></span><div><div class="kpi-label">Active suppliers</div><div class="kpi-value">{{ data.suppliers }}</div></div></a></div>
+</div>

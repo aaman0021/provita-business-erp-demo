@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}{% if is_new %}New requisition{% else %}Edit {{ sr }}{% endif %}{% endblock %}
+{% block page_title %}{% if is_new %}New store requisition{% else %}Edit requisition{% endif %}{% endblock %}
+{% block page_icon %}bi-clipboard-plus{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb"><ol class="breadcrumb">
+  <li class="breadcrumb-item"><a href="{% url 'core:module' 'inventory' %}">Inventory</a></li>
+  <li class="breadcrumb-item"><a href="{% url 'requisitions:sr_list' %}">Store requisitions</a></li>
+  {% if not is_new %}<li class="breadcrumb-item"><a href="{% url 'requisitions:sr_detail' sr.pk %}">{{ sr }}</a></li>{% endif %}
+  <li class="breadcrumb-item active" aria-current="page">{% if is_new %}New{% else %}Edit{% endif %}</li>
+</ol></nav>
+
+<form method="post" novalidate>
+  {% csrf_token %}
+  {% if header.non_field_errors %}<div class="alert alert-danger">{% for e in header.non_field_errors %}<div>{{ e }}</div>{% endfor %}</div>{% endif %}
+  <div class="card mb-3">
+    <div class="card-header"><i class="bi bi-person-lines-fill me-1"></i> Request details</div>
+    <div class="card-body"><div class="row g-3">
+      <div class="col-md-4">{% include "includes/field.html" with field=header.department %}</div>
+      <div class="col-md-5">{% include "includes/field.html" with field=header.purpose %}</div>
+      <div class="col-md-3">{% include "includes/field.html" with field=header.required_date %}</div>
+    </div></div>
+  </div>
+
+  <div class="card mb-3">
+    <div class="card-header d-flex justify-content-between align-items-center">
+      <span><i class="bi bi-list-check me-1"></i> Items requested <span class="text-danger">*</span></span>
+      <button type="button" class="btn btn-sm btn-outline-primary" id="add-line"><i class="bi bi-plus-lg me-1"></i>Add item</button>
+    </div>
+    <div class="card-body">
+      {{ lines.management_form }}
+      {% if lines.non_form_errors %}<div class="alert alert-danger py-2">{% for e in lines.non_form_errors %}<div>{{ e }}</div>{% endfor %}</div>{% endif %}
+      <div class="row g-2 small text-body-secondary fw-semibold d-none d-md-flex mb-1">
+        <div class="col-md-6">Item</div><div class="col-md-2">Quantity</div><div class="col-md-3">Remarks</div><div class="col-md-1 text-center">Remove</div>
+      </div>
+      <div id="line-rows">
+        {% for f in lines %}
+        <div class="row g-2 mb-2 line-row">
+          <div class="col-md-6">{{ f.product }}{% for e in f.product.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}</div>
+          <div class="col-6 col-md-2">{{ f.quantity }}{% for e in f.quantity.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}</div>
+          <div class="col-6 col-md-3">{{ f.remarks }}</div>
+          <div class="col-md-1 d-flex align-items-center justify-content-md-center"><div class="form-check">{{ f.DELETE }}</div></div>
+        </div>
+        {% endfor %}
+      </div>
+      <template id="empty-line">
+        <div class="row g-2 mb-2 line-row">
+          <div class="col-md-6">{{ lines.empty_form.product }}</div>
+          <div class="col-6 col-md-2">{{ lines.empty_form.quantity }}</div>
+          <div class="col-6 col-md-3">{{ lines.empty_form.remarks }}</div>
+          <div class="col-md-1 d-flex align-items-center justify-content-md-center"><div class="form-check">{{ lines.empty_form.DELETE }}</div></div>
+        </div>
+      </template>
+      <div class="form-text">The store balance is shown next to each item. You may request more than is in store; the store issues what is available.</div>
+    </div>
+  </div>
+
+  <div class="d-flex gap-2">
+    <button type="submit" class="btn btn-primary"><i class="bi bi-save me-1"></i>Save draft</button>
+    <a class="btn btn-link" href="{% if is_new %}{% url 'requisitions:sr_list' %}{% else %}{% url 'requisitions:sr_detail' sr.pk %}{% endif %}">Cancel</a>
+  </div>
+</form>
+<script>
+document.getElementById("add-line").addEventListener("click", function () {
+  var total = document.getElementById("id_lines-TOTAL_FORMS");
+  var index = parseInt(total.value, 10);
+  var html = document.getElementById("empty-line").innerHTML.replace(/__prefix__/g, index);
+  document.getElementById("line-rows").insertAdjacentHTML("beforeend", html);
+  total.value = index + 1;
+});
+</script>
+{% endblock %}

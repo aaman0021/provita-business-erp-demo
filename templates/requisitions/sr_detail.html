@@ -1,0 +1,125 @@
+{% extends "base.html" %}
+{% block title %}{{ sr }}{% endblock %}
+{% block page_title %}Store requisition{% endblock %}
+{% block page_icon %}bi-clipboard-check{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb"><ol class="breadcrumb">
+  <li class="breadcrumb-item"><a href="{% url 'core:module' 'inventory' %}">Inventory</a></li>
+  <li class="breadcrumb-item"><a href="{% url 'requisitions:sr_list' %}">Store requisitions</a></li>
+  <li class="breadcrumb-item active" aria-current="page">{{ sr }}</li>
+</ol></nav>
+
+<div class="card module-banner mb-3 accent-crimson">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+    <div class="d-flex align-items-center gap-3">
+      <span class="module-icon"><i class="bi bi-clipboard-check"></i></span>
+      <div>
+        <div class="eyebrow sku">{{ sr.sr_number }}</div>
+        <h2>{{ sr.department }}</h2>
+        <div class="d-flex flex-wrap gap-2 align-items-center">
+          {% include "includes/doc_status_badge.html" with status=sr.status label=sr.get_status_display %}
+          <span class="small text-body-secondary">Requested by {{ sr.created_by.employee_id }} – {{ sr.created_by.full_name }}{% if sr.required_date %} · needed by {{ sr.required_date|date:"d M Y" }}{% endif %}</span>
+        </div>
+      </div>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+      {% if "edit" in actions %}<a class="btn btn-outline-primary" href="{% url 'requisitions:sr_update' sr.pk %}"><i class="bi bi-pencil me-1"></i>Edit</a>{% endif %}
+      {% if "submit" in actions %}<form method="post" action="{% url 'requisitions:sr_submit' sr.pk %}" data-confirm="Submit {{ sr }} for approval?">{% csrf_token %}<button class="btn btn-primary"><i class="bi bi-send me-1"></i>Submit for approval</button></form>{% endif %}
+      {% if "approve" in actions %}<form method="post" action="{% url 'requisitions:sr_approve' sr.pk %}" data-confirm="Approve {{ sr }}?">{% csrf_token %}<button class="btn btn-success"><i class="bi bi-check2-circle me-1"></i>Approve</button></form>{% endif %}
+      {% if "reject" in actions %}<button class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#reasonModal" data-action="{% url 'requisitions:sr_reject' sr.pk %}" data-title="Reject {{ sr }}"><i class="bi bi-x-octagon me-1"></i>Reject</button>{% endif %}
+      {% if "issue" in actions %}<a class="btn btn-primary" href="{% url 'requisitions:issue_create' sr.pk %}"><i class="bi bi-box-arrow-right me-1"></i>Issue items</a>{% endif %}
+      {% if "revise" in actions %}<form method="post" action="{% url 'requisitions:sr_revise' sr.pk %}">{% csrf_token %}<button class="btn btn-outline-primary"><i class="bi bi-arrow-counterclockwise me-1"></i>Reopen as draft</button></form>{% endif %}
+      {% if "close" in actions %}<button class="btn btn-outline-dark" data-bs-toggle="modal" data-bs-target="#reasonModal" data-action="{% url 'requisitions:sr_close' sr.pk %}" data-title="Close {{ sr }}"><i class="bi bi-lock me-1"></i>Close</button>{% endif %}
+      {% if "cancel" in actions %}<button class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#reasonModal" data-action="{% url 'requisitions:sr_cancel' sr.pk %}" data-title="Cancel {{ sr }}"><i class="bi bi-slash-circle me-1"></i>Cancel</button>{% endif %}
+      {% if "delete" in actions %}<form method="post" action="{% url 'requisitions:sr_delete' sr.pk %}" data-confirm="Delete draft {{ sr }}?">{% csrf_token %}<button class="btn btn-outline-danger"><i class="bi bi-trash me-1"></i>Delete draft</button></form>{% endif %}
+    </div>
+  </div>
+</div>
+
+{% if sr.status == "SUBMITTED" and is_own and user.role == "MANAGER" %}
+<div class="alert alert-info"><i class="bi bi-info-circle me-1"></i>You requested this yourself, so another Manager or an Administrator must approve it.</div>
+{% endif %}
+{% if sr.status == "APPROVED" or sr.status == "PARTIALLY_ISSUED" %}{% if is_own and user.role != "ADMIN" %}
+<div class="alert alert-info"><i class="bi bi-info-circle me-1"></i>Another store employee must issue the items — you cannot issue your own requisition.</div>
+{% endif %}{% endif %}
+{% if sr.status == "REJECTED" %}
+<div class="alert alert-danger"><i class="bi bi-x-octagon me-1"></i><strong>Rejected</strong> by {{ sr.decided_by.employee_id }} on {{ sr.decided_at|date:"d M Y H:i" }}: {{ sr.rejection_reason }}</div>
+{% endif %}
+{% if sr.status == "CANCELLED" or sr.status == "CLOSED" %}
+<div class="alert alert-secondary"><i class="bi bi-lock me-1"></i><strong>{{ sr.get_status_display }}</strong> by {{ sr.closed_by.employee_id }} on {{ sr.closed_at|date:"d M Y H:i" }}: {{ sr.close_reason }}</div>
+{% endif %}
+
+<div class="row g-3">
+  <div class="col-xl-8">
+    <div class="card mb-3">
+      <div class="card-header"><i class="bi bi-list-check me-1"></i> Items</div>
+      <div class="table-responsive">
+        <table class="table data-table mb-0">
+          <thead><tr><th>Item</th><th class="num">Requested</th><th class="num">Issued</th><th class="num">Still to issue</th><th class="num">In store now</th><th class="d-none d-md-table-cell">Remarks</th></tr></thead>
+          <tbody>
+          {% for line in lines %}
+            <tr>
+              <td><a class="sku" href="{% url 'catalog:product_detail' line.product_id %}">{{ line.product.sku }}</a><div class="small text-body-secondary">{{ line.product.name }}</div></td>
+              <td class="num">{{ line.quantity_requested }} <small class="text-body-secondary">{{ line.product.unit }}</small></td>
+              <td class="num">{{ line.quantity_issued }}</td>
+              <td class="num fw-semibold {% if line.outstanding %}text-warning-emphasis{% else %}text-success{% endif %}">{{ line.outstanding }}</td>
+              <td class="num {% if line.product.quantity_on_hand < line.outstanding %}text-danger fw-semibold{% endif %}">{{ line.product.quantity_on_hand }}</td>
+              <td class="d-none d-md-table-cell small">{{ line.remarks|default:"—" }}</td>
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header"><i class="bi bi-box-arrow-right me-1"></i> Store issues</div>
+      <ul class="list-group list-group-flush">
+        {% for i in issues %}
+        <li class="list-group-item bg-transparent d-flex justify-content-between align-items-center small">
+          <span>{% if can_view_issues %}<a class="sku" href="{% url 'requisitions:issue_detail' i.pk %}">{{ i.issue_number }}</a>{% else %}<span class="sku">{{ i.issue_number }}</span>{% endif %} · {{ i.issued_date|date:"d M Y" }} · by {{ i.issued_by.employee_id }}</span>
+          <span class="fw-semibold">{{ i.total_quantity }} units</span>
+        </li>
+        {% empty %}
+        <li class="list-group-item bg-transparent small text-body-secondary">Nothing issued yet.</li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+  <div class="col-xl-4">
+    <div class="card mb-3"><div class="card-header"><i class="bi bi-info-circle me-1"></i> Details</div><div class="card-body">
+      <dl class="row details mb-0 small">
+        <dt class="col-5">Purpose</dt><dd class="col-7">{{ sr.purpose }}</dd>
+        <dt class="col-5">Created</dt><dd class="col-7">{{ sr.created_at|date:"d M Y H:i" }}</dd>
+        {% if sr.submitted_at %}<dt class="col-5">Submitted</dt><dd class="col-7">{{ sr.submitted_at|date:"d M Y H:i" }}</dd>{% endif %}
+        {% if sr.decided_by %}<dt class="col-5">{% if sr.status == "REJECTED" %}Rejected{% else %}Approved{% endif %} by</dt><dd class="col-7">{{ sr.decided_by.employee_id }} · {{ sr.decided_at|date:"d M Y H:i" }}</dd>{% endif %}
+      </dl>
+    </div></div>
+    <div class="card">
+      <div class="card-header"><i class="bi bi-clock-history me-1"></i> Timeline</div>
+      <ul class="list-group list-group-flush">
+        {% for e in timeline %}
+        <li class="list-group-item bg-transparent small"><span class="text-body-secondary">{{ e.created_at|date:"d M H:i" }}</span> · <strong>{{ e.get_action_display }}</strong> by {{ e.actor_employee_id }}{% for f, v in e.changes.items %}<div class="text-body-secondary">{{ v.1 }}</div>{% endfor %}</li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+</div>
+
+<div class="modal fade" id="reasonModal" tabindex="-1" aria-labelledby="reasonModalTitle" aria-hidden="true">
+  <div class="modal-dialog"><div class="modal-content">
+    <form method="post" id="reasonForm">
+      {% csrf_token %}
+      <div class="modal-header"><h5 class="modal-title" id="reasonModalTitle">Reason</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+      <div class="modal-body"><label class="form-label" for="id_reason">Reason <span class="text-danger">*</span></label><textarea name="reason" id="id_reason" class="form-control" rows="3" maxlength="500" required></textarea></div>
+      <div class="modal-footer"><button type="button" class="btn btn-light border" data-bs-dismiss="modal">Back</button><button type="submit" class="btn btn-danger">Confirm</button></div>
+    </form>
+  </div></div>
+</div>
+<script>
+document.getElementById("reasonModal").addEventListener("show.bs.modal", function (event) {
+  var button = event.relatedTarget;
+  document.getElementById("reasonForm").action = button.getAttribute("data-action");
+  document.getElementById("reasonModalTitle").textContent = button.getAttribute("data-title");
+});
+</script>
+{% endblock %}

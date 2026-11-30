@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% load erp_tags %}
+{% block title %}{% if desk %}Ticket desk{% else %}My tickets{% endif %}{% endblock %}
+{% block page_title %}{% if desk %}Ticket desk{% else %}My tickets{% endif %}{% endblock %}
+{% block page_icon %}{% if desk %}bi-inboxes{% else %}bi-ticket-detailed{% endif %}{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb"><ol class="breadcrumb">
+  <li class="breadcrumb-item"><a href="{% url 'core:module' 'support' %}">IT Support</a></li>
+  <li class="breadcrumb-item active" aria-current="page">{% if desk %}Ticket desk{% else %}My tickets{% endif %}</li>
+</ol></nav>
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <div><h2 class="section-title">{% if desk %}Ticket desk{% else %}My tickets{% endif %}</h2><div class="text-body-secondary small">{% if desk %}Every ticket: assign it to someone in IT, work on it and resolve it. {{ open_count }} open.{% else %}Problems with a PC, printer, network or the ERP. You see only your own tickets.{% endif %}</div></div>
+  <a class="btn btn-primary" href="{% url 'support:ticket_create' %}"><i class="bi bi-plus-lg me-1"></i> New ticket</a>
+</div>
+
+<form method="get" class="table-toolbar accent-navy" role="search"><div class="row g-2">
+  <div class="col-md-6"><input type="search" name="q" value="{{ q }}" class="form-control" placeholder="Ticket number or title" aria-label="Search"></div>
+  <div class="col-md-4"><select name="status" class="form-select" aria-label="Status"><option value="open" {% if status == "open" %}selected{% endif %}>Open (not resolved)</option><option value="all" {% if status == "all" %}selected{% endif %}>All</option>{% for value, label in statuses %}<option value="{{ value }}" {% if status == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+  <div class="col-md-2 d-grid"><button class="btn btn-dark" type="submit"><i class="bi bi-funnel me-1"></i> Filter</button></div>
+</div></form>
+
+<div class="card table-card accent-navy">
+  <div class="table-responsive">
+    <table class="table data-table mb-0">
+      <thead><tr><th scope="col">Ticket</th><th scope="col">Title</th><th scope="col">Category</th><th scope="col">Priority</th>{% if desk %}<th scope="col">Raised by</th>{% endif %}<th scope="col">Assigned to</th><th scope="col">Raised</th><th scope="col">Status</th></tr></thead>
+      <tbody>
+      {% for t in page %}
+        <tr>
+          <td><a class="sku" href="{% url 'support:ticket_detail' t.pk %}">{{ t }}</a></td>
+          <td>{{ t.title }}{% if t.comment_count %}<span class="cell-sub"><i class="bi bi-chat"></i> {{ t.comment_count }}</span>{% endif %}</td>
+          <td class="small">{{ t.get_category_display }}</td>
+          <td>{% if t.priority == "URGENT" %}{% status_badge "CRITICAL" "Urgent" %}{% elif t.priority == "HIGH" %}{% status_badge "PENDING" "High" %}{% else %}{{ t.get_priority_display }}{% endif %}</td>
+          {% if desk %}<td class="small">{{ t.requester.full_name }}</td>{% endif %}
+          <td class="small">{{ t.assignee.full_name|default:"—" }}</td>
+          <td class="text-nowrap small">{{ t.created_at|date:"d M Y H:i" }}</td>
+          <td>{% status_badge t.status t.get_status_display %}</td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="8" class="empty-state"><i class="bi bi-ticket-detailed"></i>No tickets.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% include "includes/pagination.html" with noun="ticket" noun_plural="tickets" %}
+{% endblock %}

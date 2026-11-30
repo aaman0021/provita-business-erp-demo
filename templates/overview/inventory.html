@@ -1,0 +1,63 @@
+{% load erp_tags %}
+<div class="row g-3 mb-3">
+  <div class="col-6 col-lg"><a class="card kpi-card accent-crimson" href="{% url 'inventory:stock_levels' %}"><span class="kpi-icon"><i class="bi bi-box-seam"></i></span><div><div class="kpi-label">Active items</div><div class="kpi-value">{{ data.items }}</div></div></a></div>
+  <div class="col-6 col-lg"><a class="card kpi-card accent-emerald" href="{% url 'inventory:stock_levels' %}?stock=OK"><span class="kpi-icon"><i class="bi bi-check-circle"></i></span><div><div class="kpi-label">In stock</div><div class="kpi-value">{{ data.ok }}</div></div></a></div>
+  <div class="col-6 col-lg"><a class="card kpi-card accent-amber" href="{% url 'inventory:stock_levels' %}?stock=LOW"><span class="kpi-icon"><i class="bi bi-exclamation-triangle"></i></span><div><div class="kpi-label">Low stock</div><div class="kpi-value">{{ data.low }}</div></div></a></div>
+  <div class="col-6 col-lg"><a class="card kpi-card accent-red" href="{% url 'inventory:stock_levels' %}?stock=OUT"><span class="kpi-icon"><i class="bi bi-x-circle"></i></span><div><div class="kpi-label">Out of stock</div><div class="kpi-value">{{ data.out }}</div></div></a></div>
+  {% if data.show_value %}
+  <div class="col-12 col-lg"><div class="card kpi-card accent-violet"><span class="kpi-icon"><i class="bi bi-cash-coin"></i></span><div><div class="kpi-label">Stock value (at cost)</div><div class="kpi-value text-nowrap">{{ data.value|money }}</div></div></div></div>
+  {% endif %}
+</div>
+<div class="row g-3">
+  <div class="col-lg-6">
+    <div class="card table-card accent-amber h-100">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-exclamation-triangle me-1"></i> Needs reordering</span>
+        <a class="small fw-normal" href="{% url 'inventory:stock_levels' %}?stock=LOW">View all</a>
+      </div>
+      <div class="table-responsive">
+        <table class="table data-table table-sm mb-0">
+          <thead><tr><th scope="col">SKU</th><th scope="col">Product</th><th scope="col" class="num">On hand / reorder</th><th scope="col">Stock</th></tr></thead>
+          <tbody>
+          {% for p in data.urgent %}
+            <tr>
+              <td><a class="sku" href="{% url 'catalog:product_detail' p.pk %}">{{ p.sku }}</a></td>
+              <td>{{ p.name }}</td>
+              <td class="num">{{ p.quantity_on_hand }} / {{ p.reorder_level }} <span class="cell-sub d-inline">{{ p.unit }}</span></td>
+              <td>{% status_badge p.stock_status p.stock_status_label %}</td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="4" class="empty-state"><i class="bi bi-check2-circle"></i>Nothing is at or below its reorder level.</td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="card table-card accent-crimson h-100">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-arrow-left-right me-1"></i> Recent stock movements</span>
+        <a class="small fw-normal" href="{% url 'inventory:stock_ledger' %}">Ledger</a>
+      </div>
+      <div class="table-responsive">
+        <table class="table data-table table-sm mb-0">
+          <thead><tr><th scope="col">Ref.</th><th scope="col">Product</th><th scope="col">Type</th><th scope="col" class="num">Qty</th><th scope="col" class="num">Balance</th></tr></thead>
+          <tbody>
+          {% for m in data.recent %}
+            <tr>
+              <td class="sku">{{ m.reference }}</td>
+              <td><a class="sku" href="{% url 'catalog:product_detail' m.product_id %}">{{ m.product.sku }}</a></td>
+              <td>{% status_badge m.movement_type m.get_movement_type_display %}</td>
+              <td class="num fw-semibold {% if m.quantity > 0 %}text-success{% else %}text-danger{% endif %}">{% if m.quantity > 0 %}+{% endif %}{{ m.quantity }}</td>
+              <td class="num">{{ m.balance_after }}</td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="5" class="empty-state"><i class="bi bi-journal"></i>No stock movements yet.</td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>

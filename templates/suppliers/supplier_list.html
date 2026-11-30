@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% load erp_tags %}
+{% block title %}Suppliers{% endblock %}
+{% block page_title %}Suppliers{% endblock %}
+{% block page_icon %}bi-truck{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb"><ol class="breadcrumb">
+  <li class="breadcrumb-item"><a href="{% url 'core:module' 'masters' %}">Masters</a></li>
+  <li class="breadcrumb-item active" aria-current="page">Suppliers</li>
+</ol></nav>
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <div><h2 class="section-title">Supplier list</h2><div class="text-body-secondary small">Suppliers are deactivated, never deleted.</div></div>
+  {% can "supplier.manage" as can_manage %}
+  {% if can_manage %}<a class="btn btn-primary" href="{% url 'suppliers:supplier_create' %}"><i class="bi bi-plus-lg me-1"></i> New supplier</a>{% endif %}
+</div>
+
+<form method="get" class="table-toolbar accent-teal" role="search"><div class="row g-2">
+  <div class="col-md-6"><input type="search" name="q" value="{{ filter_form.q.value|default:'' }}" class="form-control" placeholder="Search code, name, contact or phone" aria-label="Search"></div>
+  <div class="col-6 col-md-3">
+    <select name="status" class="form-select" aria-label="Status">
+      {% for value, label in filter_form.fields.status.choices %}
+      <option value="{{ value }}" {% if filter_form.status.value == value %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <input type="hidden" name="sort" value="{{ sort }}">
+  <div class="col-6 col-md-3 d-grid"><button class="btn btn-dark" type="submit"><i class="bi bi-funnel me-1"></i> Filter</button></div>
+</div></form>
+
+<div class="card table-card accent-teal">
+  <div class="table-responsive">
+    <table class="table data-table mb-0">
+      <thead>
+        <tr>
+          {% sort_th "Code" "code" %}
+          {% sort_th "Name" "name" %}
+          {% sort_th "Contact" "contact" "d-none d-md-table-cell" %}
+          <th class="d-none d-lg-table-cell">Phone</th>
+          {% sort_th "Products" "products" "num d-none d-md-table-cell" %}
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody>
+      {% for s in page %}
+        <tr class="{% if not s.is_active %}row-inactive{% endif %}">
+          <td><a class="sku" href="{% url 'suppliers:supplier_detail' s.pk %}">{{ s.code }}</a></td>
+          <td>{{ s.name }}</td>
+          <td class="d-none d-md-table-cell">{{ s.contact_person|default:"—" }}</td>
+          <td class="d-none d-lg-table-cell">{{ s.phone|default:"—" }}</td>
+          <td class="num d-none d-md-table-cell">{{ s.product_count }}</td>
+          <td>{% include "includes/active_badge.html" with active=s.is_active %}</td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="6" class="empty-state"><i class="bi bi-truck"></i>No suppliers match your search.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% include "includes/pagination.html" with noun="supplier" noun_plural="suppliers" %}
+{% endblock %}

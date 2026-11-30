@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% load erp_tags %}
+{% block title %}{{ order }}{% endblock %}
+{% block page_title %}Sales order{% endblock %}
+{% block page_icon %}{% if order.kind == "DOC" %}bi-egg{% else %}bi-basket{% endif %}{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb"><ol class="breadcrumb">
+  <li class="breadcrumb-item"><a href="{% url 'core:module' 'sales' %}">Sales</a></li>
+  {% if order.kind == "DOC" %}<li class="breadcrumb-item"><a href="{% url 'sales:doc_orders' %}">Sales order - DOC</a></li>{% else %}<li class="breadcrumb-item"><a href="{% url 'sales:feed_orders' %}">Sales order - Feed</a></li>{% endif %}
+  <li class="breadcrumb-item active" aria-current="page">{{ order }}</li>
+</ol></nav>
+
+<div class="card module-banner mb-3 accent-pink">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+    <div class="d-flex align-items-center gap-3">
+      <span class="module-icon"><i class="bi {% if order.kind == 'DOC' %}bi-egg{% else %}bi-basket{% endif %}"></i></span>
+      <div>
+        <div class="eyebrow">{{ order.get_kind_display }} · {{ order.order_date|date:"d M Y" }} · from {{ order.warehouse.name }}{% if order.booking %} · booking {{ order.booking }}{% endif %}</div>
+        <h2>{{ order }} · {{ order.customer.name }}</h2>
+        <div class="d-flex flex-wrap align-items-center gap-2">{% status_badge order.status order.get_status_display %}<span class="fw-semibold">{{ order.total|money }}</span>{% if order.notes %}<span class="text-body-secondary">{{ order.notes }}</span>{% endif %}</div>
+      </div>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+      {% if can_submit %}<form method="post" action="{% url 'sales:order_submit' order.pk %}">{% csrf_token %}<button class="btn btn-primary" type="submit"><i class="bi bi-send me-1"></i> Submit for approval</button></form>{% endif %}
+      {% if can_decide %}
+        <form method="post" action="{% url 'sales:order_approve' order.pk %}" data-confirm="Approve {{ order }}?">{% csrf_token %}<button class="btn btn-success" type="submit"><i class="bi bi-check2-circle me-1"></i> Approve</button></form>
+        <button class="btn btn-outline-danger" type="button" data-bs-toggle="collapse" data-bs-target="#rejectBox"><i class="bi bi-x-circle me-1"></i> Reject</button>
+      {% endif %}
+      {% if can_deliver %}<a class="btn btn-primary" href="{% url 'sales:delivery_create' order.pk %}"><i class="bi bi-truck-flatbed me-1"></i> Create delivery order</a>{% endif %}
+      {% if can_cancel %}<form method="post" action="{% url 'sales:order_cancel' order.pk %}" data-confirm="Cancel {{ order }}?">{% csrf_token %}<button class="btn btn-outline-secondary" type="submit"><i class="bi bi-slash-circle me-1"></i> Cancel</button></form>{% endif %}
+    </div>
+  </div>
+  {% if own_waiting %}<div class="alert alert-warning py-2 mt-3 mb-0"><i class="bi bi-people me-1"></i>You created this order, so another Manager must approve it.</div>{% endif %}
+  {% if exposure is not None %}
+  <div class="alert {% if after > order.customer.credit_limit %}alert-danger{% else %}alert-info{% endif %} py-2 mt-3 mb-0"><i class="bi bi-shield-check me-1"></i>Credit check: {{ order.customer.name }} owes / has open orders for {{ exposure|money }}; with this order {{ after|money }} against a limit of {{ order.customer.credit_limit|money }}.{% if after > order.customer.credit_limit %} <strong>Approval will be refused.</strong>{% endif %}</div>
+  {% endif %}
+  {% if order.status == "REJECTED" and order.decision_note %}<div class="alert alert-danger py-2 mt-3 mb-0"><strong>Rejected:</strong> {{ order.decision_note }}</div>{% endif %}
+  {% if can_decide %}
+  <div class="collapse mt-3" id="rejectBox">
+    <form method="post" action="{% url 'sales:order_reject' order.pk %}">{% csrf_token %}
+      <label class="form-label" for="reject-reason">Reason for rejecting</label>
+      <input class="form-control" id="reject-reason" name="reason" maxlength="500" required>
+      <button class="btn btn-danger mt-2" type="submit">Reject order</button>
+    </form>
+  </div>
+  {% endif %}
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-7">
+    <div class="card table-card accent-pink mb-3">
+      <div class="table-responsive">
+        <table class="table data-table mb-0">
+          <thead><tr><th scope="col">Item</th><th scope="col" class="num">Ordered</th><th scope="col" class="num">Delivered</th><th scope="col" class="num">Price (৳)</th><th scope="col" class="num">Amount (৳)</th></tr></thead>
+          <tbody>{% for line in lines %}<tr><td><span class="sku">{{ line.product.sku }}</span> {{ line.product.name }}</td><td class="num">{{ line.quantity }} <small class="text-body-secondary">{{ line.product.unit }}</small></td><td class="num">{{ line.quantity_delivered }}</td><td class="num">{{ line.unit_price|money }}</td><td class="num">{{ line.amount|money }}</td></tr>{% endfor %}</tbody>
+          <tfoot><tr><th colspan="4" class="text-end">Total</th><th class="num">{{ order.total|money }}</th></tr></tfoot>
+        </table>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header"><i class="bi bi-truck-flatbed me-1"></i> Delivery orders</div>
+      <ul class="list-group list-group-flush">
+        {% for d in deliveries %}<li class="list-group-item d-flex justify-content-between"><span><a class="sku" href="{% url 'sales:delivery_detail' d.pk %}">{{ d }}</a> {{ d.delivery_date|date:"d M Y" }}</span>{% if d.invoice %}<a class="sku" href="{% url 'sales:invoice_detail' d.invoice.pk %}">{{ d.invoice }}</a>{% else %}<span class="small text-body-secondary">not invoiced</span>{% endif %}</li>
+        {% empty %}<li class="list-group-item small text-body-secondary">Nothing delivered yet.</li>{% endfor %}
+      </ul>
+    </div>
+  </div>
+  <div class="col-lg-5">
+    <div class="card mb-3"><div class="card-body"><dl class="row details mb-0">
+      <dt class="col-sm-4">Customer</dt><dd class="col-sm-8">{{ order.customer }}<br><span class="small text-body-secondary">{{ order.customer.get_customer_type_display }} · limit {{ order.customer.credit_limit|money }}</span></dd>
+      <dt class="col-sm-4">Created by</dt><dd class="col-sm-8">{{ order.created_by.full_name }} · {{ order.created_at|date:"d M Y H:i" }}</dd>
+      <dt class="col-sm-4">Decided by</dt><dd class="col-sm-8">{% if order.decided_by %}{{ order.decided_by.full_name }} · {{ order.decided_at|date:"d M Y H:i" }}{% else %}—{% endif %}</dd>
+    </dl></div></div>
+    <div class="card">
+      <div class="card-header"><i class="bi bi-clock-history me-1"></i> History</div>
+      <ul class="list-group list-group-flush">{% for entry in timeline %}<li class="list-group-item small"><span class="text-body-secondary">{{ entry.created_at|date:"d M Y H:i" }}</span> · <strong>{{ entry.get_action_display }}</strong> by {{ entry.actor_employee_id }}</li>{% empty %}<li class="list-group-item small text-body-secondary">No history yet.</li>{% endfor %}</ul>
+    </div>
+  </div>
+</div>
+{% endblock %}

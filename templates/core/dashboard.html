@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Modules{% endblock %}
+{% block page_title %}Modules{% endblock %}
+{% block page_icon %}bi-grid-3x3-gap{% endblock %}
+{% block content %}
+{# Main dashboard = module launcher only (decision D11). Operational figures live on each module's page. #}
+<div class="launcher-head">
+  <div>
+    <h2>Business Modules</h2>
+    <p>Welcome, {{ user.get_short_name }}. Select a module to continue.</p>
+  </div>
+  {% if modules %}
+  <div class="launcher-search" role="search">
+    <i class="bi bi-search" aria-hidden="true"></i>
+    <input type="search" id="moduleSearch" class="form-control" placeholder="Search modules…" aria-label="Search modules" autocomplete="off">
+  </div>
+  {% endif %}
+</div>
+
+<div class="module-grid" id="moduleGrid">
+  {% for m in modules %}
+  <a class="module-tile accent-{{ m.accent }}" href="{{ m.url }}" data-module="{{ m.key }}">
+    <span class="module-icon"><i class="bi {{ m.icon }}" aria-hidden="true"></i></span>
+    {% if not m.built %}<span class="tile-soon">Coming soon</span>{% endif %}
+    <span>
+      <span class="module-name">{{ m.name }}</span>
+      <span class="module-meta">{{ m.description }}</span>
+    </span>
+  </a>
+  {% endfor %}
+</div>
+<div class="card launcher-empty" id="moduleEmpty" {% if modules %}hidden{% endif %}>
+  {% if modules %}No module matches your search.{% else %}No modules are available for your role yet. Please contact your system administrator.{% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% load erp_tags %}
+{% block title %}Employees{% endblock %}
+{% block page_title %}Employees{% endblock %}
+{% block page_icon %}bi-people{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb"><ol class="breadcrumb">
+  <li class="breadcrumb-item"><a href="{% url 'core:module' 'administration' %}">Administration</a></li>
+  <li class="breadcrumb-item active" aria-current="page">Employees</li>
+</ol></nav>
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <div><h2 class="section-title">Employee records</h2><div class="text-body-secondary small">{{ working }} working · {{ total }} on record. People who leave keep their record; it is never deleted.</div></div>
+  <div class="d-flex flex-wrap gap-2">
+    <a class="btn btn-light" href="{% url 'accounts:department_list' %}"><i class="bi bi-diagram-3 me-1"></i> Departments</a>
+    {% if can_manage %}<a class="btn btn-primary" href="{% url 'accounts:hr_employee_create' %}"><i class="bi bi-person-plus me-1"></i> New employee</a>{% endif %}
+  </div>
+</div>
+
+<form method="get" class="table-toolbar accent-slate" role="search"><div class="row g-2">
+  <div class="col-md-4"><input type="search" name="q" value="{{ filter_form.q.value|default:'' }}" class="form-control" placeholder="Search name, ID, email or phone" aria-label="Search"></div>
+  <div class="col-6 col-md-3">
+    <select name="department" class="form-select" aria-label="Department">
+      {% for value, label in filter_form.fields.department.choices %}<option value="{{ value }}" {% if filter_form.department.value|stringformat:"s" == value|stringformat:"s" %}selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="col-6 col-md-2">
+    <select name="status" class="form-select" aria-label="Employment status">
+      {% for value, label in filter_form.fields.status.choices %}<option value="{{ value }}" {% if filter_form.status.value == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="col-6 col-md-2">
+    <select name="account" class="form-select" aria-label="Login account">
+      {% for value, label in filter_form.fields.account.choices %}<option value="{{ value }}" {% if filter_form.account.value == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="col-6 col-md-1 d-grid"><button class="btn btn-dark" type="submit" aria-label="Filter"><i class="bi bi-funnel"></i></button></div>
+</div></form>
+
+<div class="card table-card accent-slate">
+  <div class="table-responsive">
+    <table class="table data-table mb-0">
+      <thead><tr><th scope="col">Employee</th><th scope="col">Department</th><th scope="col" class="d-none d-lg-table-cell">Designation</th><th scope="col">Status</th><th scope="col">Login</th></tr></thead>
+      <tbody>
+      {% for e in page %}
+        <tr>
+          <td><a class="fw-semibold" href="{% url 'accounts:hr_employee_detail' e.pk %}">{{ e.full_name }}</a><span class="cell-sub sku">{{ e.employee_id }}</span></td>
+          <td>{{ e.department|default:"—" }}</td>
+          <td class="d-none d-lg-table-cell">{{ e.designation|default:"—" }}</td>
+          <td>{% status_badge e.status e.get_status_display %}</td>
+          <td>{% if e.account %}{% include "includes/role_badge.html" with role=e.account.role label=e.account.get_role_display %}{% else %}<span class="text-body-secondary small">No login</span>{% endif %}</td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="5" class="empty-state"><i class="bi bi-people"></i>No employees match your filters.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% include "includes/pagination.html" with noun="employee" noun_plural="employees" %}
+{% endblock %}

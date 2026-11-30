@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% load erp_tags %}
+{% block title %}{{ payment }}{% endblock %}
+{% block page_title %}Supplier payment{% endblock %}
+{% block page_icon %}bi-cash-stack{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb"><ol class="breadcrumb">
+  <li class="breadcrumb-item"><a href="{% url 'core:module' 'procurement' %}">Procurement</a></li>
+  <li class="breadcrumb-item"><a href="{% url 'purchasing:sp_list' %}">Supplier payments</a></li>
+  <li class="breadcrumb-item active" aria-current="page">{{ payment }}</li>
+</ol></nav>
+
+<div class="card module-banner mb-3 accent-amber">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+    <div class="d-flex align-items-center gap-3">
+      <span class="module-icon"><i class="bi bi-cash-stack"></i></span>
+      <div>
+        <div class="eyebrow">{{ payment.payment_date|date:"d M Y" }} · from {{ payment.bank_account.code }} {{ payment.bank_account.name }}{% if payment.reference %} · ref. {{ payment.reference }}{% endif %}</div>
+        <h2>{{ payment }} · {{ payment.supplier.name }}</h2>
+        <div class="d-flex flex-wrap align-items-center gap-2">{% status_badge "POSTED" "Posted" %}<span class="fw-semibold">{{ payment.amount|money }}</span></div>
+      </div>
+    </div>
+    {% if payment.voucher %}<a class="btn btn-outline-primary" href="{% url 'accounting:voucher_detail' payment.voucher.pk %}"><i class="bi bi-receipt-cutoff me-1"></i> {{ payment.voucher }}</a>{% endif %}
+  </div>
+</div>
+
+<div class="card table-card accent-amber">
+  <div class="table-responsive">
+    <table class="table data-table mb-0">
+      <thead><tr><th scope="col">Invoice</th><th scope="col">Supplier inv.</th><th scope="col">GRN</th><th scope="col" class="num">Paid now (৳)</th><th scope="col">Invoice status</th></tr></thead>
+      <tbody>{% for a in allocations %}<tr><td><a class="sku" href="{% url 'purchasing:pi_detail' a.invoice.pk %}">{{ a.invoice }}</a></td><td>{{ a.invoice.supplier_invoice_no }}</td><td class="sku">{{ a.invoice.goods_receipt }}</td><td class="num">{{ a.amount|money }}</td><td>{% status_badge a.invoice.status a.invoice.get_status_display %}</td></tr>{% endfor %}</tbody>
+      <tfoot><tr><th colspan="3" class="text-end">Total</th><th class="num">{{ payment.amount|money }}</th><th></th></tr></tfoot>
+    </table>
+  </div>
+</div>
+<div class="small text-body-secondary mt-2">Recorded by {{ payment.created_by.full_name }} · {{ payment.created_at|date:"d M Y H:i" }}</div>
+{% endblock %}

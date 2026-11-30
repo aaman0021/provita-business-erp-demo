@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% load erp_tags %}
+{% block title %}Pay {{ supplier.name }}{% endblock %}
+{% block page_title %}Supplier payment{% endblock %}
+{% block page_icon %}bi-cash-stack{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb"><ol class="breadcrumb">
+  <li class="breadcrumb-item"><a href="{% url 'core:module' 'procurement' %}">Procurement</a></li>
+  <li class="breadcrumb-item"><a href="{% url 'purchasing:sp_list' %}">Supplier payments</a></li>
+  <li class="breadcrumb-item active" aria-current="page">Pay {{ supplier.name }}</li>
+</ol></nav>
+
+<form method="post" novalidate>
+  {% csrf_token %}
+  {% if form.non_field_errors %}<div class="alert alert-danger">{% for e in form.non_field_errors %}<div>{{ e }}</div>{% endfor %}</div>{% endif %}
+  <div class="card mb-3">
+    <div class="card-header"><i class="bi bi-bank me-1"></i> Payment to {{ supplier.name }}</div>
+    <div class="card-body"><div class="row g-3">
+      <div class="col-md-5">{% include "includes/field.html" with field=form.bank_account %}</div>
+      <div class="col-6 col-md-3">{% include "includes/field.html" with field=form.payment_date %}</div>
+      <div class="col-6 col-md-4">{% include "includes/field.html" with field=form.reference %}</div>
+    </div></div>
+  </div>
+  <div class="card table-card accent-amber mb-3">
+    <div class="table-responsive">
+      <table class="table data-table mb-0">
+        <thead><tr><th scope="col">Invoice</th><th scope="col">Supplier inv.</th><th scope="col">Due</th><th scope="col" class="num">Amount (৳)</th><th scope="col" class="num">Outstanding (৳)</th><th scope="col" class="num" style="width: 12rem">Pay now (৳)</th></tr></thead>
+        <tbody>
+        {% for invoice, field in form.rows %}
+          <tr>
+            <td><a class="sku" href="{% url 'purchasing:pi_detail' invoice.pk %}">{{ invoice }}</a></td>
+            <td>{{ invoice.supplier_invoice_no }}</td>
+            <td class="text-nowrap">{{ invoice.due_date|date:"d M Y" }}</td>
+            <td class="num">{{ invoice.amount|money }}</td>
+            <td class="num">{{ invoice.outstanding|money }}</td>
+            <td>{{ field }}{% for e in field.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}</td>
+          </tr>
+        {% endfor %}
+        </tbody>
+        <tfoot><tr><th colspan="5" class="text-end">Total payment</th><th class="num" id="pay-total">0.00</th></tr></tfoot>
+      </table>
+    </div>
+  </div>
+  <div class="d-flex gap-2">
+    <button type="submit" class="btn btn-primary"><i class="bi bi-check2-circle me-1"></i>Record and post payment</button>
+    <a class="btn btn-link" href="{% url 'purchasing:sp_list' %}">Cancel</a>
+  </div>
+</form>
+<script>
+// Display only: the server re-checks every amount against what is outstanding.
+(function () {
+  var inputs = document.querySelectorAll('input[name^="pay_"]');
+  function sum() {
+    var t = 0;
+    inputs.forEach(function (i) { t += parseFloat(i.value) || 0; });
+    document.getElementById("pay-total").textContent = t.toLocaleString("en-US", {minimumFractionDigits: 2, maximumFractionDigits: 2});
+  }
+  inputs.forEach(function (i) { i.addEventListener("input", sum); });
+  sum();
+})();
+</script>
+{% endblock %}

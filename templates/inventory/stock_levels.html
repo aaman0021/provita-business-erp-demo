@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% load erp_tags %}
+{% block title %}Stock on hand{% endblock %}
+{% block page_title %}Stock on hand{% endblock %}
+{% block page_icon %}bi-stack{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb"><ol class="breadcrumb">
+  <li class="breadcrumb-item"><a href="{% url 'core:module' 'inventory' %}">Inventory</a></li>
+  <li class="breadcrumb-item active" aria-current="page">Stock on hand</li>
+</ol></nav>
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <div><h2 class="section-title">Current stock</h2><div class="text-body-secondary small">Balances come from the stock ledger: every issue, adjustment and receipt.</div></div>
+  <div class="d-flex flex-wrap gap-2">
+    <a class="btn btn-light border" href="{% url 'requisitions:sr_list' %}"><i class="bi bi-clipboard-check me-1"></i> Requisitions</a>
+    {% if can_transfer %}<a class="btn btn-light border" href="{% url 'inventory:transfer_list' %}"><i class="bi bi-arrow-left-right me-1"></i> Transfers</a>{% endif %}
+    <a class="btn btn-light border" href="{% url 'inventory:stock_ledger' %}"><i class="bi bi-journal-arrow-down me-1"></i> Ledger</a>
+    {% if can_adjust %}<a class="btn btn-outline-primary" href="{% url 'inventory:stock_adjust' %}"><i class="bi bi-sliders me-1"></i> Adjust</a>{% endif %}
+    {% if can_issue %}<a class="btn btn-primary" href="{% url 'inventory:stock_issue' %}"><i class="bi bi-box-arrow-right me-1"></i> Issue stock</a>{% endif %}
+  </div>
+</div>
+
+<div class="row g-3 mb-3">
+  <div class="col-6 col-lg"><div class="card kpi-card"><span class="kpi-icon tile-teal"><i class="bi bi-box-seam"></i></span><div><div class="kpi-label">Active items</div><div class="kpi-value">{{ summary.items }}</div></div></div></div>
+  <div class="col-6 col-lg"><a class="card kpi-card text-decoration-none" href="?stock=OK"><span class="kpi-icon tile-green"><i class="bi bi-check-circle"></i></span><div><div class="kpi-label">In stock</div><div class="kpi-value">{{ summary.ok }}</div></div></a></div>
+  <div class="col-6 col-lg"><a class="card kpi-card text-decoration-none" href="?stock=LOW"><span class="kpi-icon tile-amber"><i class="bi bi-exclamation-triangle"></i></span><div><div class="kpi-label">Low stock</div><div class="kpi-value">{{ summary.low }}</div></div></a></div>
+  <div class="col-6 col-lg"><a class="card kpi-card text-decoration-none" href="?stock=OUT"><span class="kpi-icon tile-crimson"><i class="bi bi-x-circle"></i></span><div><div class="kpi-label">Out of stock</div><div class="kpi-value">{{ summary.out }}</div></div></a></div>
+  {% if can_see_finance %}
+  <div class="col-12 col-lg"><div class="card kpi-card"><span class="kpi-icon tile-violet"><i class="bi bi-cash-coin"></i></span><div><div class="kpi-label">Stock value (at cost)</div><div class="kpi-value fs-5 text-nowrap">{{ summary.value|money }}</div></div></div></div>
+  {% endif %}
+</div>
+
+<form method="get" class="table-toolbar accent-crimson" role="search"><div class="row g-2">
+  <div class="col-md-2"><input type="search" name="q" value="{{ filter_form.q.value|default:'' }}" class="form-control" placeholder="Search SKU or name" aria-label="Search"></div>
+  <div class="col-6 col-md-2">
+    <select name="category" class="form-select" aria-label="Category">
+      <option value="">All categories</option>
+      {% for c in filter_form.fields.category.queryset %}
+      <option value="{{ c.pk }}" {% if filter_form.category.value|stringformat:"s" == c.pk|stringformat:"s" %}selected{% endif %}>{{ c.name }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="col-6 col-md-2">
+    <select name="warehouse" class="form-select" aria-label="Warehouse">
+      {% for value, label in filter_form.fields.warehouse.choices %}
+      <option value="{{ value }}" {% if filter_form.warehouse.value|stringformat:"s" == value|stringformat:"s" %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="col-6 col-md-2">
+    <select name="stock" class="form-select" aria-label="Stock level">
+      {% for value, label in filter_form.fields.stock.choices %}
+      <option value="{{ value }}" {% if filter_form.stock.value == value %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="col-6 col-md-2">
+    <select name="status" class="form-select" aria-label="Product status">
+      {% for value, label in filter_form.fields.status.choices %}
+      <option value="{{ value }}" {% if filter_form.status.value == value %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <input type="hidden" name="sort" value="{{ sort }}">
+  <div class="col-6 col-md-2 d-grid"><button class="btn btn-dark" type="submit"><i class="bi bi-funnel me-1"></i> Filter</button></div>
+</div></form>
+
+<div class="card table-card accent-crimson">
+  <div class="table-responsive">
+    <table class="table data-table mb-0">
+      <thead>
+        <tr>
+          {% sort_th "SKU" "sku" %}
+          {% sort_th "Product" "name" %}
+          {% sort_th "Category" "category" "d-none d-lg-table-cell" %}
+          {% if warehouse %}<th class="num">In {{ warehouse.code }}</th>{% else %}{% sort_th "On hand" "on_hand" "num" %}{% endif %}
+          {% sort_th "Reorder level" "reorder" "num d-none d-md-table-cell" %}
+          {% if can_see_finance %}<th class="num d-none d-xl-table-cell">Value</th>{% endif %}
+          <th>Stock</th>
+          <th class="actions"><span class="visually-hidden">Actions</span></th>
+        </tr>
+      </thead>
+      <tbody>
+      {% for p in page %}
+        <tr class="{% if not p.is_active %}row-inactive{% endif %}">
+          <td><a class="sku" href="{% url 'catalog:product_detail' p.pk %}">{{ p.sku }}</a></td>
+          <td>{{ p.name }}{% if not p.is_active %} {% status_badge "INACTIVE" "Inactive" %}{% endif %}</td>
+          <td class="d-none d-lg-table-cell">{{ p.category.name }}</td>
+          <td class="num fw-semibold">{% if warehouse %}{{ p.in_warehouse }}{% else %}{{ p.quantity_on_hand }}{% endif %} <small class="text-body-secondary fw-normal">{{ p.unit }}</small></td>
+          <td class="num d-none d-md-table-cell">{{ p.reorder_level }}</td>
+          {% if can_see_finance %}<td class="num d-none d-xl-table-cell">{{ p.stock_value|money }}</td>{% endif %}
+          <td>{% include "includes/stock_badge.html" with status=p.stock_status label=p.stock_status_label %}</td>
+          <td class="actions">
+            <div class="dropdown row-actions">
+              <button class="dropdown-toggle" type="button" data-bs-toggle="dropdown" data-bs-popper-config='{"strategy":"fixed"}' aria-expanded="false" aria-label="Actions for {{ p.sku }}"><i class="bi bi-three-dots"></i></button>
+              <ul class="dropdown-menu dropdown-menu-end">
+                {% if can_issue and p.is_active and p.quantity_on_hand > 0 %}<li><a class="dropdown-item" href="{% url 'inventory:stock_issue' %}?product={{ p.pk }}"><i class="bi bi-box-arrow-up-right"></i> Issue stock</a></li>{% endif %}
+                {% if can_adjust %}<li><a class="dropdown-item" href="{% url 'inventory:stock_adjust' %}?product={{ p.pk }}"><i class="bi bi-sliders"></i> Adjust stock</a></li>{% endif %}
+                <li><a class="dropdown-item" href="{% url 'inventory:stock_ledger' %}?q={{ p.sku|urlencode }}"><i class="bi bi-journal-arrow-down"></i> Stock ledger</a></li>
+                <li><a class="dropdown-item" href="{% url 'catalog:product_detail' p.pk %}"><i class="bi bi-box-seam"></i> Product details</a></li>
+              </ul>
+            </div>
+          </td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="8" class="empty-state"><i class="bi bi-stack"></i>No products match your filters.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% include "includes/pagination.html" with noun="product" noun_plural="products" %}
+{% endblock %}

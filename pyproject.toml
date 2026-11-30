@@ -1,0 +1,27 @@
+[project]
+name = "provita-erp"
+version = "0.1.0"
+description = "Provita Group ERP - Business Operations & Inventory module (internship project)"
+requires-python = ">=3.12"
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "config.settings.test"
+python_files = ["test_*.py", "tests.py"]
+testpaths = ["apps", "tests"]
+addopts = "--reuse-db -ra"
+markers = [
+    "smoke: quick checks of the most important paths",
+    "e2e: Playwright browser tests (run with: pytest tests/e2e)",
+]
+
+[tool.coverage.run]
+source = ["apps"]
+omit = ["*/migrations/*", "*/tests/*"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+extend-exclude = ["*/migrations/*"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "DJ"]

@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% load erp_tags %}
+{% block title %}{{ invoice }}{% endblock %}
+{% block page_title %}Purchase invoice{% endblock %}
+{% block page_icon %}bi-file-earmark-ruled{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb"><ol class="breadcrumb">
+  <li class="breadcrumb-item"><a href="{% url 'core:module' 'procurement' %}">Procurement</a></li>
+  <li class="breadcrumb-item"><a href="{% url 'purchasing:pi_list' %}">Purchase Invoice</a></li>
+  <li class="breadcrumb-item active" aria-current="page">{{ invoice }}</li>
+</ol></nav>
+
+<div class="card module-banner mb-3 accent-amber">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+    <div class="d-flex align-items-center gap-3">
+      <span class="module-icon"><i class="bi bi-file-earmark-ruled"></i></span>
+      <div>
+        <div class="eyebrow">Supplier invoice {{ invoice.supplier_invoice_no }} · {{ invoice.invoice_date|date:"d M Y" }} · due {{ invoice.due_date|date:"d M Y" }}</div>
+        <h2>{{ invoice }} · {{ invoice.supplier.name }}</h2>
+        <div class="d-flex flex-wrap align-items-center gap-2">{% status_badge invoice.status invoice.get_status_display %}<span class="text-body-secondary">{{ invoice.amount|money }} · outstanding {{ invoice.outstanding|money }}</span></div>
+      </div>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+      {% if can_pay %}<a class="btn btn-primary" href="{% url 'purchasing:sp_create' invoice.supplier_id %}"><i class="bi bi-cash-stack me-1"></i> Pay supplier</a>{% endif %}
+      {% if invoice.voucher %}<a class="btn btn-outline-primary" href="{% url 'accounting:voucher_detail' invoice.voucher.pk %}"><i class="bi bi-receipt-cutoff me-1"></i> {{ invoice.voucher }}</a>{% endif %}
+    </div>
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-7">
+    <div class="card table-card accent-amber">
+      <div class="card-header">Three-way match: <a class="sku" href="{% url 'purchasing:po_detail' invoice.goods_receipt.purchase_order.pk %}">{{ invoice.goods_receipt.purchase_order }}</a> · <a class="sku" href="{% url 'purchasing:grn_detail' invoice.goods_receipt.pk %}">{{ invoice.goods_receipt }}</a> · {{ invoice }}</div>
+      <div class="table-responsive">
+        <table class="table data-table mb-0">
+          <thead><tr><th scope="col">Item</th><th scope="col" class="num">Received</th><th scope="col" class="num">Order price</th><th scope="col" class="num">Amount (৳)</th></tr></thead>
+          <tbody>{% for line in lines %}<tr><td><span class="sku">{{ line.po_line.product.sku }}</span> {{ line.po_line.product.name }}</td><td class="num">{{ line.quantity }}</td><td class="num">{{ line.po_line.unit_cost|money }}</td><td class="num">{{ line.amount|money }}</td></tr>{% endfor %}</tbody>
+          <tfoot><tr><th colspan="3" class="text-end">Invoice total</th><th class="num">{{ invoice.amount|money }}</th></tr></tfoot>
+        </table>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-5">
+    <div class="card">
+      <div class="card-header"><i class="bi bi-cash-stack me-1"></i> Payments</div>
+      <ul class="list-group list-group-flush">
+        {% for a in allocations %}<li class="list-group-item d-flex justify-content-between"><span><a class="sku" href="{% url 'purchasing:sp_detail' a.payment.pk %}">{{ a.payment }}</a> {{ a.payment.payment_date|date:"d M Y" }}</span><span>{{ a.amount|money }}</span></li>
+        {% empty %}<li class="list-group-item small text-body-secondary">Nothing paid yet.</li>{% endfor %}
+      </ul>
+      <div class="card-footer small text-body-secondary">Entered by {{ invoice.created_by.full_name }} · {{ invoice.created_at|date:"d M Y H:i" }}</div>
+    </div>
+  </div>
+</div>
+{% endblock %}

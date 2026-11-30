@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% load erp_tags %}
+{% block title %}User accounts{% endblock %}
+{% block page_title %}User accounts{% endblock %}
+{% block page_icon %}bi-people-fill{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <div><h2 class="section-title">Employee accounts</h2><div class="text-body-secondary small">Every employee logs in with their Employee ID.</div></div>
+  {% can "user.create" as can_create %}
+  {% if can_create %}<a class="btn btn-primary" href="{% url 'accounts:employee_create' %}"><i class="bi bi-person-plus me-1"></i> New account</a>{% endif %}
+</div>
+
+<form method="get" class="table-toolbar accent-slate" role="search"><div class="row g-2">
+  <div class="col-md-5"><input type="search" name="q" value="{{ filter_form.q.value|default:'' }}" class="form-control" placeholder="Search Employee ID, name, email, department" aria-label="Search"></div>
+  <div class="col-6 col-md-3">
+    <select name="role" class="form-select" aria-label="Role">
+      {% for value, label in filter_form.fields.role.choices %}
+      <option value="{{ value }}" {% if filter_form.role.value == value %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="col-6 col-md-2">
+    <select name="status" class="form-select" aria-label="Status">
+      {% for value, label in filter_form.fields.status.choices %}
+      <option value="{{ value }}" {% if filter_form.status.value == value %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="col-md-2 d-grid"><button class="btn btn-dark" type="submit"><i class="bi bi-funnel me-1"></i> Filter</button></div>
+</div></form>
+
+<div class="card table-card accent-slate">
+  <div class="table-responsive">
+    <table class="table data-table mb-0">
+      <thead>
+        <tr><th>Employee ID</th><th>Name</th><th>Role</th><th class="d-none d-md-table-cell">Department</th><th>Status</th><th class="d-none d-lg-table-cell">Last login</th></tr>
+      </thead>
+      <tbody>
+      {% for e in page %}
+        <tr>
+          <td><a href="{% url 'accounts:employee_detail' e.pk %}">{{ e.employee_id }}</a></td>
+          <td>{{ e.full_name }}</td>
+          <td>{% include "includes/role_badge.html" with role=e.role label=e.get_role_display %}</td>
+          <td class="d-none d-md-table-cell">{{ e.department|default:"—" }}</td>
+          <td>{% include "includes/active_badge.html" with active=e.is_active %}
+              {% if e.is_locked %}{% status_badge "LOCKED" "Locked" %}{% endif %}</td>
+          <td class="d-none d-lg-table-cell small">{{ e.last_login|default:"Never" }}</td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="6" class="empty-state">No employees match your search.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% include "includes/pagination.html" with noun="employee" noun_plural="employees" %}
+{% endblock %}

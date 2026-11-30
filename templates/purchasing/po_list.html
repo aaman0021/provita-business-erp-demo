@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% load erp_tags %}
+{% block title %}{{ title }}{% endblock %}
+{% block page_title %}{{ title }}{% endblock %}
+{% block page_icon %}{% if fixed_status %}bi-check2-circle{% else %}bi-receipt{% endif %}{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb"><ol class="breadcrumb">
+  <li class="breadcrumb-item"><a href="{% url 'core:module' 'procurement' %}">Procurement</a></li>
+  <li class="breadcrumb-item active" aria-current="page">{{ title }}</li>
+</ol></nav>
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <div><h2 class="section-title">{{ title }}</h2><div class="text-body-secondary small">{{ subtitle }}</div></div>
+  <div class="d-flex gap-2">
+    <a class="btn btn-light border" href="{% url 'purchasing:grn_list' %}"><i class="bi bi-box-arrow-in-down me-1"></i> Goods receipts</a>
+    {% if can_create %}<a class="btn btn-primary" href="{% url 'purchasing:po_create' %}"><i class="bi bi-plus-lg me-1"></i> New purchase order</a>{% endif %}
+  </div>
+</div>
+
+{% if not fixed_status %}
+<nav class="status-tabs" aria-label="Filter by status">
+  <a class="{% if not filter_form.status.value %}active{% endif %}" href="?">All</a>
+  {% for value, label, n in status_counts %}
+  <a class="{% if filter_form.status.value == value %}active{% endif %}" href="?status={{ value }}">{{ label }}<span class="count">{{ n }}</span></a>
+  {% endfor %}
+</nav>
+{% endif %}
+
+<form method="get" class="table-toolbar accent-amber" role="search">
+  {% if filter_form.non_field_errors %}<div class="alert alert-danger py-2">{% for e in filter_form.non_field_errors %}{{ e }}{% endfor %}</div>{% endif %}
+  <div class="row g-2 align-items-end">
+    <div class="col-md-3"><label class="form-label small mb-1" for="f-q">Search</label><input id="f-q" type="search" name="q" value="{{ filter_form.q.value|default:'' }}" class="form-control" placeholder="PO number or supplier"></div>
+    <div class="col-6 col-md-3">
+      <label class="form-label small mb-1" for="f-sup">Supplier</label>
+      <select id="f-sup" name="supplier" class="form-select">
+        <option value="">All suppliers</option>
+        {% for s in filter_form.fields.supplier.queryset %}<option value="{{ s.pk }}" {% if filter_form.supplier.value|stringformat:"s" == s.pk|stringformat:"s" %}selected{% endif %}>{{ s.name }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="col-6 col-md-2"><label class="form-label small mb-1" for="f-from">Order date from</label><input id="f-from" type="date" name="date_from" value="{{ filter_form.date_from.value|default:'' }}" class="form-control"></div>
+    <div class="col-6 col-md-2"><label class="form-label small mb-1" for="f-to">to</label><input id="f-to" type="date" name="date_to" value="{{ filter_form.date_to.value|default:'' }}" class="form-control"></div>
+    {% if filter_form.status.value and not fixed_status %}<input type="hidden" name="status" value="{{ filter_form.status.value }}">{% endif %}
+    <input type="hidden" name="sort" value="{{ sort }}">
+    <div class="col-6 col-md-2 d-grid"><button class="btn btn-dark" type="submit"><i class="bi bi-funnel me-1"></i> Filter</button></div>
+  </div>
+</form>
+
+<div class="card table-card accent-amber">
+  <div class="table-responsive">
+    <table class="table data-table mb-0">
+      <thead>
+        <tr>
+          {% sort_th "PO number" "number" %}
+          {% sort_th "Order date" "date" %}
+          {% sort_th "Supplier" "supplier" %}
+          <th class="num d-none d-md-table-cell">Lines</th>
+          {% if can_see_finance %}<th class="num d-none d-lg-table-cell">Total</th>{% endif %}
+          {% sort_th "Status" "status" %}
+          <th class="d-none d-lg-table-cell">Created by</th>
+        </tr>
+      </thead>
+      <tbody>
+      {% for po in page %}
+        <tr>
+          <td><a class="sku" href="{% url 'purchasing:po_detail' po.pk %}">{{ po.po_number }}</a></td>
+          <td class="text-nowrap">{{ po.order_date|date:"d M Y" }}</td>
+          <td>{{ po.supplier.name }}</td>
+          <td class="num d-none d-md-table-cell">{{ po.line_count }}</td>
+          {% if can_see_finance %}<td class="num d-none d-lg-table-cell">{{ po.total_value|money }}</td>{% endif %}
+          <td>{% include "includes/doc_status_badge.html" with status=po.status label=po.get_status_display %}</td>
+          <td class="d-none d-lg-table-cell small">{{ po.created_by.employee_id }}</td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="7" class="empty-state"><i class="bi bi-receipt"></i>No purchase orders here.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% include "includes/pagination.html" with noun="purchase order" noun_plural="purchase orders" %}
+{% endblock %}

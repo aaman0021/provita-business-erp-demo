@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% load erp_tags %}
+{% block title %}Vehicle distribution{% endblock %}
+{% block page_title %}Vehicle distribution{% endblock %}
+{% block page_icon %}bi-diagram-3{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb"><ol class="breadcrumb">
+  <li class="breadcrumb-item"><a href="{% url 'core:module' 'transportation' %}">Transportation</a></li>
+  <li class="breadcrumb-item active" aria-current="page">Vehicle Distribution</li>
+</ol></nav>
+
+<div class="mb-3"><h2 class="section-title">Vehicle distribution</h2><div class="text-body-secondary small">Planned trips that need a vehicle and crew. A vehicle is accepted only with all papers valid on the trip date, a driver only with a valid licence, and nobody is booked twice that day.</div></div>
+
+<div class="card table-card accent-cyan">
+  <div class="table-responsive">
+    <table class="table data-table mb-0">
+      <thead><tr><th scope="col">Trip</th><th scope="col">Date</th><th scope="col">Route</th><th scope="col" class="num">Stops</th><th scope="col">Assigned</th><th scope="col" style="min-width: 30rem">Assign vehicle and crew</th></tr></thead>
+      <tbody>
+      {% for t in trips %}
+        <tr>
+          <td><a class="sku" href="{% url 'distribution:trip_detail' t.pk %}">{{ t }}</a></td>
+          <td class="text-nowrap">{{ t.trip_date|date:"d M Y" }}</td>
+          <td>{{ t.route }}</td>
+          <td class="num">{{ t.stop_count }}</td>
+          <td class="small">{% if t.vehicle %}<span class="sku">{{ t.vehicle }}</span><span class="cell-sub">{{ t.driver.employee.full_name }}{% if t.helper %} + {{ t.helper.employee.full_name }}{% endif %}</span>{% else %}{% status_badge "PENDING" "Needs a vehicle" %}{% endif %}</td>
+          <td>
+            <form method="post" action="{% url 'distribution:trip_assign' t.pk %}" class="d-flex flex-wrap gap-1">{% csrf_token %}<input type="hidden" name="next" value="board">
+              <select name="vehicle" class="form-select form-select-sm" style="width: auto" aria-label="Vehicle for {{ t }}" required>{% for value, label in form.fields.vehicle.choices %}<option value="{{ value }}" {% if value == t.vehicle_id %}selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+              <select name="driver" class="form-select form-select-sm" style="width: auto" aria-label="Driver for {{ t }}" required>{% for value, label in form.fields.driver.choices %}<option value="{{ value }}" {% if value == t.driver_id %}selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+              <select name="helper" class="form-select form-select-sm" style="width: auto" aria-label="Helper for {{ t }}">{% for value, label in form.fields.helper.choices %}<option value="{{ value }}" {% if value == t.helper_id %}selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+              <button class="btn btn-sm btn-primary" type="submit">Assign</button>
+            </form>
+          </td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="6" class="empty-state"><i class="bi bi-check2-all"></i>No trips waiting for a vehicle.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

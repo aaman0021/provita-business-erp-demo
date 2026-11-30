@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% load erp_tags %}
+{% block title %}{{ product.sku }}{% endblock %}
+{% block page_title %}Product{% endblock %}
+{% block page_icon %}bi-box-seam{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb"><ol class="breadcrumb">
+  <li class="breadcrumb-item"><a href="{% url 'core:module' 'masters' %}">Masters</a></li>
+  <li class="breadcrumb-item"><a href="{% url 'catalog:product_list' %}">Products</a></li>
+  <li class="breadcrumb-item active" aria-current="page">{{ product.sku }}</li>
+</ol></nav>
+
+<div class="card module-banner mb-3 accent-teal">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+    <div class="d-flex align-items-center gap-3">
+      <span class="module-icon"><i class="bi bi-box-seam"></i></span>
+      <div>
+        <div class="eyebrow sku">{{ product.sku }}</div>
+        <h2>{{ product.name }}</h2>
+        <div class="d-flex flex-wrap gap-2">
+          {% include "includes/stock_badge.html" with status=product.stock_status label=product.stock_status_label %}
+          {% include "includes/active_badge.html" with active=product.is_active %}
+          <span class="badge-role"><i class="bi bi-tag me-1"></i>{{ product.category.name }}</span>
+        </div>
+      </div>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+      {% if can_update %}<a class="btn btn-outline-primary" href="{% url 'catalog:product_update' product.pk %}"><i class="bi bi-pencil me-1"></i>Edit</a>{% endif %}
+      {% if can_change_status %}{% url 'catalog:product_set_active' product.pk as toggle_url %}{% include "includes/status_toggle.html" with url=toggle_url is_active=product.is_active name=product.sku %}{% endif %}
+    </div>
+  </div>
+</div>
+
+<div class="d-flex flex-wrap gap-3 mb-3">
+  <div class="stat-pill"><span class="label">On hand</span><span class="value">{{ product.quantity_on_hand }} <small class="fs-6 text-body-secondary">{{ product.get_unit_display }}</small></span></div>
+  <div class="stat-pill"><span class="label">Reorder level</span><span class="value">{{ product.reorder_level }}</span></div>
+  <div class="stat-pill"><span class="label">Selling price</span><span class="value">{{ product.selling_price|money }}</span></div>
+  {% if can_see_finance %}
+  <div class="stat-pill"><span class="label">Cost price</span><span class="value">{{ product.cost_price|money }}</span></div>
+  <div class="stat-pill"><span class="label">Stock value</span><span class="value">{{ product.stock_value|money }}</span></div>
+  {% endif %}
+</div>
+
+{% if balances %}
+<div class="card table-card accent-crimson mb-3">
+  <div class="card-header"><i class="bi bi-building me-1"></i> Stock by warehouse</div>
+  <div class="table-responsive">
+    <table class="table data-table table-sm mb-0">
+      <thead><tr><th scope="col">Warehouse</th><th scope="col">Type</th><th scope="col" class="num">Quantity</th></tr></thead>
+      <tbody>
+      {% for b in balances %}<tr><td><span class="sku">{{ b.warehouse.code }}</span> {{ b.warehouse.name }}</td><td>{{ b.warehouse.get_kind_display }}</td><td class="num">{{ b.quantity }} <small class="text-body-secondary">{{ product.unit }}</small></td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+
+{% if product.is_selling_below_cost and can_see_finance %}
+<div class="alert alert-warning"><i class="bi bi-exclamation-triangle me-1"></i>The selling price is lower than the cost price.</div>
+{% endif %}
+
+<div class="row g-3">
+  <div class="col-lg-6">
+    <div class="card h-100"><div class="card-header"><i class="bi bi-info-circle me-1"></i> Details</div><div class="card-body">
+      <dl class="row details mb-0">
+        <dt class="col-sm-4">Unit</dt><dd class="col-sm-8">{{ product.get_unit_display }}</dd>
+        <dt class="col-sm-4">Preferred supplier</dt>
+        <dd class="col-sm-8">{% if product.preferred_supplier %}<a href="{% url 'suppliers:supplier_detail' product.preferred_supplier.pk %}">{{ product.preferred_supplier.name }}</a>{% else %}—{% endif %}</dd>
+        <dt class="col-sm-4">Description</dt><dd class="col-sm-8">{{ product.description|default:"—"|linebreaksbr }}</dd>
+        <dt class="col-sm-4">Created</dt><dd class="col-sm-8">{{ product.created_at|date:"d M Y, H:i" }} by {{ product.created_by.employee_id }}</dd>
+        <dt class="col-sm-4">Last updated</dt><dd class="col-sm-8">{{ product.updated_at|date:"d M Y, H:i" }}</dd>
+      </dl>
+    </div></div>
+  </div>
+  <div class="col-lg-6">
+    <div class="card h-100">
+      <div class="card-header"><i class="bi bi-clock-history me-1"></i> Change history</div>
+      <ul class="list-group list-group-flush">
+        {% for entry in history %}
+        <li class="list-group-item small bg-transparent">
+          <span class="text-body-secondary">{{ entry.created_at|date:"Y-m-d H:i" }}</span> · <strong>{{ entry.get_action_display }}</strong>
+          {% if entry.actor_employee_id %}by {{ entry.actor_employee_id }}{% endif %}
+          {% for field, values in entry.changes.items %}<div class="text-body-secondary">{{ field }}: {{ values.0|default:"—" }} → {{ values.1|default:"—" }}</div>{% endfor %}
+        </li>
+        {% empty %}
+        <li class="list-group-item small text-body-secondary bg-transparent">No changes recorded yet.</li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+  <div class="col-12">
+    <div class="card">
+      <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <span><i class="bi bi-journal-arrow-down me-1"></i> Recent stock movements</span>
+        <span class="d-flex gap-2">
+          {% if can_issue and product.is_active and product.quantity_on_hand > 0 %}<a class="btn btn-sm btn-outline-primary" href="{% url 'inventory:stock_issue' %}?product={{ product.pk }}"><i class="bi bi-box-arrow-right me-1"></i>Issue</a>{% endif %}
+          {% if can_adjust %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'inventory:stock_adjust' %}?product={{ product.pk }}"><i class="bi bi-sliders me-1"></i>Adjust</a>{% endif %}
+          <a class="btn btn-sm btn-outline-dark" href="{% url 'inventory:stock_ledger' %}?q={{ product.sku|urlencode }}"><i class="bi bi-list-ul me-1"></i>Full ledger</a>
+        </span>
+      </div>
+      {% include "inventory/_movement_rows.html" with movements=movements empty_text="No stock movements yet. Record an opening balance with a stock adjustment." %}
+    </div>
+  </div>
+</div>
+{% endblock %}

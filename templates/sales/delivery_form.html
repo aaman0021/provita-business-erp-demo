@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% load erp_tags %}
+{% block title %}Deliver {{ order }}{% endblock %}
+{% block page_title %}New delivery order{% endblock %}
+{% block page_icon %}bi-truck-flatbed{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb"><ol class="breadcrumb">
+  <li class="breadcrumb-item"><a href="{% url 'core:module' 'sales' %}">Sales</a></li>
+  <li class="breadcrumb-item"><a href="{% url 'sales:order_detail' order.pk %}">{{ order }}</a></li>
+  <li class="breadcrumb-item active" aria-current="page">Deliver</li>
+</ol></nav>
+
+<form method="post" novalidate>
+  {% csrf_token %}
+  {% if form.non_field_errors %}<div class="alert alert-danger">{% for e in form.non_field_errors %}<div>{{ e }}</div>{% endfor %}</div>{% endif %}
+  <div class="card table-card accent-pink mb-3">
+    <div class="card-header"><i class="bi bi-box-seam me-1"></i> {{ order }} · {{ order.customer.name }} · from {{ order.warehouse.name }}</div>
+    <div class="table-responsive">
+      <table class="table data-table mb-0">
+        <thead><tr><th scope="col">Item</th><th scope="col" class="num">Ordered</th><th scope="col" class="num">Delivered</th><th scope="col" class="num">Still to deliver</th><th scope="col" class="num" style="width: 11rem">Deliver now</th></tr></thead>
+        <tbody>
+        {% for line, field in form.rows %}
+          <tr><td><span class="sku">{{ line.product.sku }}</span> {{ line.product.name }}</td><td class="num">{{ line.quantity }}</td><td class="num">{{ line.quantity_delivered }}</td><td class="num">{{ line.outstanding }}</td><td>{{ field }}{% for e in field.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <div class="card mb-3">
+    <div class="card-header"><i class="bi bi-truck me-1"></i> Dispatch details</div>
+    <div class="card-body"><div class="row g-3">
+      <div class="col-md-3">{% include "includes/field.html" with field=form.delivery_date %}</div>
+      <div class="col-md-3">{% include "includes/field.html" with field=form.vehicle_no %}</div>
+      <div class="col-md-3">{% include "includes/field.html" with field=form.driver_name %}</div>
+      <div class="col-md-3">{% include "includes/field.html" with field=form.driver_phone %}</div>
+      <div class="col-12">{% include "includes/field.html" with field=form.remarks %}</div>
+    </div></div>
+  </div>
+  <div class="d-flex gap-2">
+    <button type="submit" class="btn btn-primary" data-confirm="Dispatch these goods? They leave stock at once."><i class="bi bi-truck-flatbed me-1"></i>Dispatch</button>
+    <a class="btn btn-link" href="{% url 'sales:order_detail' order.pk %}">Cancel</a>
+  </div>
+</form>
+{% endblock %}

@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% load erp_tags %}
+{% block title %}{{ ticket }}{% endblock %}
+{% block page_title %}IT ticket{% endblock %}
+{% block page_icon %}bi-ticket-detailed{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb"><ol class="breadcrumb">
+  <li class="breadcrumb-item"><a href="{% url 'core:module' 'support' %}">IT Support</a></li>
+  {% if manage %}<li class="breadcrumb-item"><a href="{% url 'support:ticket_desk' %}">Ticket desk</a></li>{% else %}<li class="breadcrumb-item"><a href="{% url 'support:my_tickets' %}">My tickets</a></li>{% endif %}
+  <li class="breadcrumb-item active" aria-current="page">{{ ticket }}</li>
+</ol></nav>
+
+<div class="card module-banner mb-3 accent-navy">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+    <div class="d-flex align-items-center gap-3">
+      <span class="module-icon"><i class="bi bi-headset"></i></span>
+      <div>
+        <div class="eyebrow">{{ ticket.get_category_display }} · {{ ticket.get_priority_display }} priority · raised by {{ ticket.requester.full_name }} {{ ticket.created_at|date:"d M Y H:i" }}</div>
+        <h2>{{ ticket }} · {{ ticket.title }}</h2>
+        <div class="d-flex flex-wrap align-items-center gap-2">{% status_badge ticket.status ticket.get_status_display %}{% if ticket.assignee %}<span class="text-body-secondary">with {{ ticket.assignee.full_name }}</span>{% endif %}</div>
+      </div>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+      {% if can_start %}<form method="post" action="{% url 'support:ticket_start' ticket.pk %}">{% csrf_token %}<button class="btn btn-primary" type="submit"><i class="bi bi-play me-1"></i> Start work</button></form>{% endif %}
+      {% if can_close %}<form method="post" action="{% url 'support:ticket_close' ticket.pk %}">{% csrf_token %}<button class="btn btn-success" type="submit"><i class="bi bi-check2-all me-1"></i> Solved — close</button></form>
+      <button class="btn btn-outline-danger" type="button" data-bs-toggle="collapse" data-bs-target="#reopenBox"><i class="bi bi-arrow-counterclockwise me-1"></i> Not solved</button>{% endif %}
+    </div>
+  </div>
+  {% if can_close %}
+  <div class="collapse mt-3" id="reopenBox">
+    <form method="post" action="{% url 'support:ticket_reopen' ticket.pk %}">{% csrf_token %}
+      <label class="form-label" for="reopen-reason">What is still wrong?</label>
+      <input class="form-control" id="reopen-reason" name="reason" maxlength="500" required>
+      <button class="btn btn-danger mt-2" type="submit">Reopen</button>
+    </form>
+  </div>
+  {% endif %}
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-7">
+    <div class="card mb-3"><div class="card-header"><i class="bi bi-card-text me-1"></i> Problem</div><div class="card-body">{{ ticket.description|linebreaksbr }}</div></div>
+    {% if ticket.resolution %}<div class="card mb-3 border-success-subtle"><div class="card-header"><i class="bi bi-check2-circle me-1"></i> Resolution · {{ ticket.resolved_at|date:"d M Y H:i" }}</div><div class="card-body">{{ ticket.resolution|linebreaksbr }}</div></div>{% endif %}
+    <div class="card">
+      <div class="card-header"><i class="bi bi-chat-left-text me-1"></i> Conversation</div>
+      <ul class="list-group list-group-flush">
+        {% for c in comments %}<li class="list-group-item"><div class="small text-body-secondary">{{ c.author.full_name }} · {{ c.created_at|date:"d M Y H:i" }}</div>{{ c.body|linebreaksbr }}</li>
+        {% empty %}<li class="list-group-item small text-body-secondary">No comments yet.</li>{% endfor %}
+      </ul>
+      {% if can_comment %}
+      <div class="card-body border-top">
+        <form method="post" action="{% url 'support:ticket_comment' ticket.pk %}">{% csrf_token %}
+          <label class="form-label" for="comment-body">Add a comment</label>
+          <textarea class="form-control" id="comment-body" name="body" rows="3" maxlength="2000" required></textarea>
+          <button class="btn btn-outline-primary mt-2" type="submit"><i class="bi bi-send me-1"></i>Send</button>
+        </form>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+  <div class="col-lg-5">
+    {% if it_staff %}
+    <form method="post" action="{% url 'support:ticket_assign' ticket.pk %}" class="card mb-3">{% csrf_token %}
+      <div class="card-header"><i class="bi bi-person-check me-1"></i> Assign</div>
+      <div class="card-body">
+        <label class="form-label" for="assignee">IT person</label>
+        <select class="form-select" id="assignee" name="assignee" required>{% for u in it_staff %}<option value="{{ u.pk }}" {% if u.pk == ticket.assignee_id %}selected{% endif %}>{{ u.full_name }} ({{ u.employee_id }})</option>{% endfor %}</select>
+        <button class="btn btn-primary mt-2" type="submit">Assign</button>
+      </div>
+    </form>
+    {% endif %}
+    {% if can_resolve %}
+    <form method="post" action="{% url 'support:ticket_resolve' ticket.pk %}" class="card mb-3">{% csrf_token %}
+      <div class="card-header"><i class="bi bi-check2-circle me-1"></i> Resolve</div>
+      <div class="card-body">
+        <label class="form-label" for="resolution">How was it solved?</label>
+        <textarea class="form-control" id="resolution" name="resolution" rows="3" maxlength="2000" required></textarea>
+        <button class="btn btn-success mt-2" type="submit">Mark resolved</button>
+      </div>
+    </form>
+    {% endif %}
+    <div class="card">
+      <div class="card-header"><i class="bi bi-clock-history me-1"></i> History</div>
+      <ul class="list-group list-group-flush">{% for entry in timeline %}<li class="list-group-item small"><span class="text-body-secondary">{{ entry.created_at|date:"d M Y H:i" }}</span> · <strong>{{ entry.get_action_display }}</strong> by {{ entry.actor_employee_id }}</li>{% empty %}<li class="list-group-item small text-body-secondary">No history yet.</li>{% endfor %}</ul>
+    </div>
+  </div>
+</div>
+{% endblock %}

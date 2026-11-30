@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% load erp_tags %}
+{% block title %}{{ invoice }}{% endblock %}
+{% block page_title %}Sales invoice{% endblock %}
+{% block page_icon %}bi-receipt{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb"><ol class="breadcrumb">
+  <li class="breadcrumb-item"><a href="{% url 'core:module' 'sales' %}">Sales</a></li>
+  <li class="breadcrumb-item"><a href="{% url 'sales:invoice_list' %}">Sales Invoice</a></li>
+  <li class="breadcrumb-item active" aria-current="page">{{ invoice }}</li>
+</ol></nav>
+
+<div class="card module-banner mb-3 accent-pink">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+    <div class="d-flex align-items-center gap-3">
+      <span class="module-icon"><i class="bi bi-receipt"></i></span>
+      <div>
+        <div class="eyebrow">{{ invoice.invoice_date|date:"d M Y" }} · due {{ invoice.due_date|date:"d M Y" }} · <a class="sku" href="{% url 'sales:delivery_detail' invoice.delivery.pk %}">{{ invoice.delivery }}</a> / <a class="sku" href="{% url 'sales:order_detail' invoice.delivery.sales_order.pk %}">{{ invoice.delivery.sales_order }}</a></div>
+        <h2>{{ invoice }} · {{ invoice.customer.name }}</h2>
+        <div class="d-flex flex-wrap align-items-center gap-2">{% status_badge invoice.status invoice.get_status_display %}<span class="text-body-secondary">{{ invoice.amount|money }} · still due {{ invoice.outstanding|money }}</span></div>
+      </div>
+    </div>
+    {% if invoice.voucher %}<a class="btn btn-outline-primary" href="{% url 'accounting:voucher_detail' invoice.voucher.pk %}"><i class="bi bi-receipt-cutoff me-1"></i> {{ invoice.voucher }}</a>{% endif %}
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-7">
+    <div class="card table-card accent-pink">
+      <div class="table-responsive">
+        <table class="table data-table mb-0">
+          <thead><tr><th scope="col">Item</th><th scope="col" class="num">Quantity</th><th scope="col" class="num">Price (৳)</th><th scope="col" class="num">Amount (৳)</th></tr></thead>
+          <tbody>{% for line in lines %}<tr><td><span class="sku">{{ line.order_line.product.sku }}</span> {{ line.order_line.product.name }}</td><td class="num">{{ line.quantity }}</td><td class="num">{{ line.order_line.unit_price|money }}</td><td class="num">{{ line.amount|money }}</td></tr>{% endfor %}</tbody>
+          <tfoot><tr><th colspan="3" class="text-end">Invoice total</th><th class="num">{{ invoice.amount|money }}</th></tr></tfoot>
+        </table>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-5">
+    <div class="card mb-3">
+      <div class="card-header"><i class="bi bi-cash-coin me-1"></i> Money receipts</div>
+      <ul class="list-group list-group-flush">
+        {% for r in receipts %}<li class="list-group-item d-flex justify-content-between"><span class="small"><span class="sku">{{ r }}</span> {{ r.receipt_date|date:"d M Y" }} · {{ r.bank_account.code }}{% if r.reference %} · {{ r.reference }}{% endif %}</span><span>{{ r.amount|money }}</span></li>
+        {% empty %}<li class="list-group-item small text-body-secondary">Nothing received yet.</li>{% endfor %}
+      </ul>
+    </div>
+    {% if receipt_form %}
+    <form method="post" action="{% url 'sales:receipt_create' invoice.pk %}" novalidate class="card">
+      {% csrf_token %}
+      <div class="card-header"><i class="bi bi-plus-circle me-1"></i> Receive payment</div>
+      <div class="card-body"><div class="row g-3">
+        <div class="col-12">{% include "includes/field.html" with field=receipt_form.bank_account %}</div>
+        <div class="col-6">{% include "includes/field.html" with field=receipt_form.receipt_date %}</div>
+        <div class="col-6">{% include "includes/field.html" with field=receipt_form.amount %}</div>
+        <div class="col-12">{% include "includes/field.html" with field=receipt_form.reference %}</div>
+      </div></div>
+      <div class="card-footer"><button class="btn btn-primary" type="submit"><i class="bi bi-check2-circle me-1"></i>Record and post</button></div>
+    </form>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

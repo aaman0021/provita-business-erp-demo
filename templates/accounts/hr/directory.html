@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% load erp_tags %}
+{% block title %}Employee directory{% endblock %}
+{% block page_title %}Employee directory{% endblock %}
+{% block page_icon %}bi-person-lines-fill{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb"><ol class="breadcrumb">
+  <li class="breadcrumb-item"><a href="{% url 'core:module' 'administration' %}">Administration</a></li>
+  <li class="breadcrumb-item active" aria-current="page">Employee directory</li>
+</ol></nav>
+
+<div class="mb-3"><h2 class="section-title">Who is who</h2><div class="text-body-secondary small">Working employees with their department and work contacts.</div></div>
+
+<form method="get" class="table-toolbar accent-slate" role="search"><div class="row g-2">
+  <div class="col-md-6"><input type="search" name="q" value="{{ filter_form.q.value|default:'' }}" class="form-control" placeholder="Search name, Employee ID, designation or department" aria-label="Search"></div>
+  <div class="col-7 col-md-4">
+    <select name="department" class="form-select" aria-label="Department">
+      {% for value, label in filter_form.fields.department.choices %}
+      <option value="{{ value }}" {% if filter_form.department.value|stringformat:"s" == value|stringformat:"s" %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="col-5 col-md-2 d-grid"><button class="btn btn-dark" type="submit"><i class="bi bi-funnel me-1"></i> Filter</button></div>
+</div></form>
+
+<div class="card table-card accent-slate">
+  <div class="table-responsive">
+    <table class="table data-table mb-0">
+      <thead><tr><th scope="col">Name</th><th scope="col">Designation</th><th scope="col">Department</th><th scope="col" class="d-none d-md-table-cell">Email</th><th scope="col" class="d-none d-md-table-cell">Phone</th></tr></thead>
+      <tbody>
+      {% for p in page %}
+        <tr>
+          <td><div class="d-flex align-items-center gap-2"><span class="avatar">{{ p.full_name|initials }}</span><div><span class="fw-semibold">{{ p.full_name }}</span><span class="cell-sub">{{ p.employee_id }}{% if p.status == "ON_LEAVE" %} · {% status_badge p.status p.get_status_display %}{% endif %}</span></div></div></td>
+          <td>{{ p.designation|default:"—" }}</td>
+          <td>{{ p.department|default:"—" }}</td>
+          <td class="d-none d-md-table-cell">{% if p.email %}<a href="mailto:{{ p.email }}">{{ p.email }}</a>{% else %}—{% endif %}</td>
+          <td class="d-none d-md-table-cell text-nowrap">{{ p.phone|default:"—" }}</td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="5" class="empty-state"><i class="bi bi-person-lines-fill"></i>Nobody matches your search.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% include "includes/pagination.html" with noun="person" noun_plural="people" %}
+{% endblock %}

@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% load erp_tags %}
+{% block title %}Transport schedule{% endblock %}
+{% block page_title %}Transport schedule{% endblock %}
+{% block page_icon %}bi-calendar-week{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb"><ol class="breadcrumb">
+  <li class="breadcrumb-item"><a href="{% url 'core:module' 'transportation' %}">Transportation</a></li>
+  <li class="breadcrumb-item active" aria-current="page">Transport Schedule</li>
+</ol></nav>
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <div><h2 class="section-title">Transport schedule</h2><div class="text-body-secondary small">Vehicles and drivers booked for days other than distribution trips (supplier pick-ups, workshop…). A vehicle or driver is never booked twice on a day, and never with expired papers or licence.</div></div>
+  {% if can_manage %}<a class="btn btn-primary" href="{% url 'transport:schedule_create' %}"><i class="bi bi-plus-lg me-1"></i> New booking</a>{% endif %}
+</div>
+
+{% if expiring or licences %}
+<div class="alert alert-warning">
+  <div class="fw-semibold mb-1"><i class="bi bi-exclamation-triangle me-1"></i> Papers expiring within 30 days</div>
+  <ul class="mb-0 small">
+    {% for v in expiring %}<li><strong>{{ v }}</strong> ({{ v.vehicle_type }}): {% for label, day in v.expiring_documents %}{{ label }} {{ day|date:"d M Y" }}{% if not forloop.last %}, {% endif %}{% endfor %}</li>{% endfor %}
+    {% for c in licences %}<li><strong>{{ c.employee.full_name }}</strong>: driving licence {{ c.licence_expiry|date:"d M Y" }}</li>{% endfor %}
+  </ul>
+</div>
+{% endif %}
+
+<div class="d-flex gap-2 mb-2">
+  <a class="btn btn-sm {% if show == 'upcoming' %}btn-dark{% else %}btn-outline-dark{% endif %}" href="?show=upcoming">Upcoming</a>
+  <a class="btn btn-sm {% if show == 'all' %}btn-dark{% else %}btn-outline-dark{% endif %}" href="?show=all">All</a>
+</div>
+<div class="card table-card accent-cyan">
+  <div class="table-responsive">
+    <table class="table data-table mb-0">
+      <thead><tr><th scope="col">From</th><th scope="col">To</th><th scope="col">Vehicle</th><th scope="col">Driver</th><th scope="col">Purpose</th><th scope="col">Status</th><th scope="col"></th></tr></thead>
+      <tbody>
+      {% for s in page %}
+        <tr>
+          <td class="text-nowrap">{{ s.start_date|date:"d M Y" }}</td>
+          <td class="text-nowrap">{{ s.end_date|date:"d M Y" }}</td>
+          <td class="sku">{{ s.vehicle }}</td>
+          <td>{{ s.driver.employee.full_name|default:"—" }}</td>
+          <td>{{ s.purpose }}</td>
+          <td>{% status_badge s.status s.get_status_display %}</td>
+          <td class="text-end">{% if can_manage and s.status == "PLANNED" %}<form method="post" action="{% url 'transport:schedule_cancel' s.pk %}" data-confirm="Cancel this booking?">{% csrf_token %}<button class="btn btn-sm btn-outline-secondary" type="submit">Cancel</button></form>{% endif %}</td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="7" class="empty-state"><i class="bi bi-calendar-week"></i>No bookings.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% include "includes/pagination.html" with noun="booking" noun_plural="bookings" %}
+{% endblock %}

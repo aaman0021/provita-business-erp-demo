@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Log in{% endblock %}
+{% block body_class %}login-page{% endblock %}
+{% block body %}
+<div class="login-frame">
+  <div class="row g-4 align-items-center">
+    <div class="col-lg-5">
+      <div class="login-card">
+        <img class="login-logo" src="{% static 'img/logo.svg' %}" alt="Provita">
+        <h1>PROVITA BUSINESS ERP</h1>
+        <p class="login-company">{{ COMPANY_NAME }} · {{ PROJECT_NAME }}</p>
+        <p class="login-sub">Log in with your Employee ID</p>
+
+        {% include "includes/messages.html" %}
+        {% if form.non_field_errors %}
+        <div class="alert alert-danger py-2" role="alert">{% for e in form.non_field_errors %}{{ e }}{% endfor %}</div>
+        {% endif %}
+
+        <form method="post" novalidate>
+          {% csrf_token %}
+          <div class="mb-3">
+            <label class="form-label" for="{{ form.username.id_for_label }}">Employee ID</label>
+            {{ form.username }}
+            {% for e in form.username.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}
+          </div>
+          <div class="mb-4">
+            <div class="d-flex justify-content-between align-items-baseline">
+              <label class="form-label" for="{{ form.password.id_for_label }}">Password</label>
+              <a class="small login-help" data-bs-toggle="collapse" href="#forgotHelp" role="button"
+                 aria-expanded="false" aria-controls="forgotHelp">Forgot password?</a>
+            </div>
+            {{ form.password }}
+            {% for e in form.password.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}
+            <div class="collapse" id="forgotHelp">
+              <div class="login-help mt-2"><i class="bi bi-info-circle me-1"></i>Ask your system administrator to reset your password.</div>
+            </div>
+          </div>
+          <input type="hidden" name="next" value="{{ next }}">
+          <button type="submit" class="btn btn-primary w-100">Log in</button>
+        </form>
+      </div>
+    </div>
+    <div class="col-lg-7 d-none d-lg-flex justify-content-center">
+      <img class="login-illustration" src="{% static 'img/erp-illustration.svg' %}" alt="">
+    </div>
+  </div>
+</div>
+{% endblock %}

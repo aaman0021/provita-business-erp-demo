@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% load erp_tags %}
+{% block title %}DOC bookings{% endblock %}
+{% block page_title %}DOC bookings{% endblock %}
+{% block page_icon %}bi-calendar-check{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb"><ol class="breadcrumb">
+  <li class="breadcrumb-item"><a href="{% url 'core:module' 'sales' %}">Sales</a></li>
+  <li class="breadcrumb-item active" aria-current="page">Doc Booking</li>
+</ol></nav>
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <div><h2 class="section-title">DOC bookings</h2><div class="text-body-secondary small">Advance bookings of day-old chicks for a hatch date, at the price-chart rate for that date. The booking distribution allocates each hatch first come, first served; a confirmed booking becomes a DOC sales order.</div></div>
+  <div class="d-flex gap-2">
+    <a class="btn btn-outline-primary" href="{% url 'sales:distribution' %}"><i class="bi bi-diagram-2-fill me-1"></i> Booking distribution</a>
+    {% if can_book %}<a class="btn btn-primary" href="{% url 'sales:booking_create' %}"><i class="bi bi-plus-lg me-1"></i> New booking</a>{% endif %}
+  </div>
+</div>
+
+<form method="get" class="table-toolbar accent-pink" role="search"><div class="row g-2">
+  <div class="col-md-7"><input type="search" name="q" value="{{ filter_form.q.value|default:'' }}" class="form-control" placeholder="Booking number or customer" aria-label="Search"></div>
+  <div class="col-md-3"><select name="status" class="form-select" aria-label="Status">{% for value, label in filter_form.fields.status.choices %}<option value="{{ value }}" {% if filter_form.status.value == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+  <div class="col-md-2 d-grid"><button class="btn btn-dark" type="submit"><i class="bi bi-funnel me-1"></i> Filter</button></div>
+</div></form>
+
+<div class="card table-card accent-pink">
+  <div class="table-responsive">
+    <table class="table data-table mb-0">
+      <thead><tr><th scope="col">Booking</th><th scope="col">Customer</th><th scope="col">Item</th><th scope="col">Hatch date</th><th scope="col" class="num">Booked</th><th scope="col" class="num">Allocated</th><th scope="col" class="num">Rate (৳)</th><th scope="col" class="num">Advance (৳)</th><th scope="col">Status</th><th scope="col"></th></tr></thead>
+      <tbody>
+      {% for b in page %}
+        <tr>
+          <td class="sku">{{ b }}</td>
+          <td>{{ b.customer.name }}<span class="cell-sub">{{ b.customer.code }}</span></td>
+          <td><span class="sku">{{ b.product.sku }}</span></td>
+          <td class="text-nowrap">{{ b.hatch_date|date:"d M Y" }}</td>
+          <td class="num">{{ b.quantity }}</td>
+          <td class="num">{{ b.allocated_quantity }}</td>
+          <td class="num">{{ b.rate|money }}</td>
+          <td class="num">{{ b.advance|money }}</td>
+          <td>{% status_badge b.status b.get_status_display %}</td>
+          <td class="text-end text-nowrap">
+            {% if b.status == "CONFIRMED" and can_order %}<form method="post" action="{% url 'sales:booking_order' b.pk %}" class="d-inline">{% csrf_token %}<button class="btn btn-sm btn-primary" type="submit"><i class="bi bi-egg me-1"></i>Make order</button></form>{% endif %}
+            {% if b.status == "ORDERED" and b.sales_order %}<a class="btn btn-sm btn-outline-primary" href="{% url 'sales:order_detail' b.sales_order.pk %}">{{ b.sales_order }}</a>{% endif %}
+            {% if b.status == "BOOKED" or b.status == "CONFIRMED" %}{% if can_book %}<form method="post" action="{% url 'sales:booking_cancel' b.pk %}" class="d-inline" data-confirm="Cancel booking {{ b }}?">{% csrf_token %}<button class="btn btn-sm btn-outline-secondary" type="submit">Cancel</button></form>{% endif %}{% endif %}
+          </td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="10" class="empty-state"><i class="bi bi-calendar-check"></i>No bookings match.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% include "includes/pagination.html" with noun="booking" noun_plural="bookings" %}
+{% endblock %}

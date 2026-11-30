@@ -1,0 +1,8 @@
+# Test and lint dependencies (pinned)
+-r requirements.txt
+pytest==9.2.0
+pytest-django==4.14.0
+pytest-cov==7.1.0
+pytest-playwright==0.10.0
+playwright==1.65.0
+ruff==0.17.4

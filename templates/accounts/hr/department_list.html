@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% load erp_tags %}
+{% block title %}Departments{% endblock %}
+{% block page_title %}Departments{% endblock %}
+{% block page_icon %}bi-diagram-3{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb"><ol class="breadcrumb">
+  <li class="breadcrumb-item"><a href="{% url 'core:module' 'administration' %}">Administration</a></li>
+  <li class="breadcrumb-item active" aria-current="page">Departments</li>
+</ol></nav>
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <div><h2 class="section-title">Departments</h2><div class="text-body-secondary small">A department with working employees or active sub-departments cannot be deactivated.</div></div>
+  <div class="d-flex flex-wrap gap-2">
+    <a class="btn btn-light" href="{% url 'accounts:designation_list' %}"><i class="bi bi-award me-1"></i> Designations</a>
+    {% if can_manage %}<a class="btn btn-primary" href="{% url 'accounts:department_create' %}"><i class="bi bi-plus-lg me-1"></i> New department</a>{% endif %}
+  </div>
+</div>
+
+<form method="get" class="table-toolbar accent-slate" role="search"><div class="row g-2">
+  <div class="col-md-9"><input type="search" name="q" value="{{ q }}" class="form-control" placeholder="Search name or code" aria-label="Search"></div>
+  <div class="col-md-3 d-grid"><button class="btn btn-dark" type="submit"><i class="bi bi-search me-1"></i> Search</button></div>
+</div></form>
+
+<div class="card table-card accent-slate">
+  <div class="table-responsive">
+    <table class="table data-table mb-0">
+      <thead><tr><th scope="col">Code</th><th scope="col">Name</th><th scope="col" class="d-none d-md-table-cell">Part of</th><th scope="col" class="num">Working employees</th><th scope="col">Status</th>{% if can_manage %}<th class="actions"><span class="visually-hidden">Actions</span></th>{% endif %}</tr></thead>
+      <tbody>
+      {% for d in page %}
+        <tr class="{% if not d.is_active %}row-inactive{% endif %}">
+          <td class="sku">{{ d.code }}</td>
+          <td class="fw-semibold"><a href="{% url 'accounts:hr_employee_list' %}?department={{ d.pk }}">{{ d.name }}</a>{% if d.description %}<span class="cell-sub">{{ d.description|truncatechars:70 }}</span>{% endif %}</td>
+          <td class="d-none d-md-table-cell">{{ d.parent|default:"—" }}</td>
+          <td class="num">{{ d.working }}</td>
+          <td>{% include "includes/active_badge.html" with active=d.is_active %}</td>
+          {% if can_manage %}
+          <td class="actions">
+            <div class="dropdown row-actions">
+              <button class="dropdown-toggle" type="button" data-bs-toggle="dropdown" data-bs-popper-config='{"strategy":"fixed"}' aria-expanded="false" aria-label="Actions for {{ d.name }}"><i class="bi bi-three-dots"></i></button>
+              <ul class="dropdown-menu dropdown-menu-end">
+                <li><a class="dropdown-item" href="{% url 'accounts:department_update' d.pk %}"><i class="bi bi-pencil"></i> Edit</a></li>
+                <li><a class="dropdown-item" href="{% url 'accounts:hr_employee_list' %}?department={{ d.pk }}"><i class="bi bi-people"></i> View employees</a></li>
+                <li><hr class="dropdown-divider"></li>
+                <li>{% url 'accounts:department_set_active' d.pk as toggle_url %}{% include "includes/status_toggle.html" with url=toggle_url is_active=d.is_active name=d.name menu=True %}</li>
+              </ul>
+            </div>
+          </td>
+          {% endif %}
+        </tr>
+      {% empty %}
+        <tr><td colspan="6" class="empty-state"><i class="bi bi-diagram-3"></i>No departments yet.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% include "includes/pagination.html" with noun="department" noun_plural="departments" %}
+{% endblock %}

@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}My profile{% endblock %}
+{% block page_title %}My profile{% endblock %}
+{% block page_icon %}bi-person-badge-fill{% endblock %}
+{% block content %}
+<div class="card"><div class="card-body">
+  <dl class="row details mb-0">
+    <dt class="col-sm-3">Employee ID</dt><dd class="col-sm-9">{{ employee.employee_id }}</dd>
+    <dt class="col-sm-3">Name</dt><dd class="col-sm-9">{{ employee.full_name }}</dd>
+    <dt class="col-sm-3">Role</dt><dd class="col-sm-9">{% include "includes/role_badge.html" with role=employee.role label=employee.get_role_display %}</dd>
+    <dt class="col-sm-3">Department</dt><dd class="col-sm-9">{{ employee.department|default:"—" }}</dd>
+    <dt class="col-sm-3">Designation</dt><dd class="col-sm-9">{{ employee.designation|default:"—" }}</dd>
+    <dt class="col-sm-3">Email</dt><dd class="col-sm-9">{{ employee.email|default:"—" }}</dd>
+    <dt class="col-sm-3">Last login</dt><dd class="col-sm-9">{{ employee.last_login|default:"—" }}</dd>
+  </dl>
+</div></div>
+<p class="small text-body-secondary mt-3">To change your details or role, contact your system administrator.</p>
+{% endblock %}

@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}{% if obj %}Edit {{ obj }}{% else %}New {{ master.noun }}{% endif %}{% endblock %}
+{% block page_title %}{% if obj %}Edit {{ master.noun }}{% else %}New {{ master.noun }}{% endif %}{% endblock %}
+{% block page_icon %}{{ master.icon }}{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb"><ol class="breadcrumb">
+  <li class="breadcrumb-item"><a href="{% url 'core:module' master.module_key %}">{{ master.module_name }}</a></li>
+  <li class="breadcrumb-item"><a href="{{ master.url_list }}">{{ master.title }}</a></li>
+  <li class="breadcrumb-item active" aria-current="page">{% if obj %}{{ obj }}{% else %}New{% endif %}</li>
+</ol></nav>
+<div class="row"><div class="col-lg-8 col-xl-6">
+  <div class="card"><div class="card-body">
+    <form method="post" novalidate>
+      {% csrf_token %}
+      {% include "includes/form_fields.html" %}
+      <button type="submit" class="btn btn-primary"><i class="bi bi-check2 me-1"></i>{% if obj %}Save changes{% else %}Create {{ master.noun }}{% endif %}</button>
+      <a class="btn btn-link" href="{{ master.url_list }}">Cancel</a>
+    </form>
+  </div></div>
+</div></div>
+{% endblock %}

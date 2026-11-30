@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% block title %}New voucher{% endblock %}
+{% block page_title %}New GL voucher{% endblock %}
+{% block page_icon %}bi-receipt-cutoff{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb"><ol class="breadcrumb">
+  <li class="breadcrumb-item"><a href="{% url 'core:module' 'accounting' %}">Accounting</a></li>
+  <li class="breadcrumb-item"><a href="{% url 'accounting:voucher_list' %}">GL voucher</a></li>
+  <li class="breadcrumb-item active" aria-current="page">New</li>
+</ol></nav>
+
+<form method="post" novalidate>
+  {% csrf_token %}
+  {% if header.non_field_errors %}<div class="alert alert-danger">{% for e in header.non_field_errors %}<div>{{ e }}</div>{% endfor %}</div>{% endif %}
+  <div class="card mb-3">
+    <div class="card-header"><i class="bi bi-card-heading me-1"></i> Voucher</div>
+    <div class="card-body"><div class="row g-3">
+      <div class="col-md-4">{% include "includes/field.html" with field=header.voucher_type %}</div>
+      <div class="col-md-3">{% include "includes/field.html" with field=header.voucher_date %}</div>
+      <div class="col-md-5">{% include "includes/field.html" with field=header.narration %}</div>
+    </div></div>
+  </div>
+
+  <div class="card mb-3">
+    <div class="card-header d-flex justify-content-between align-items-center">
+      <span><i class="bi bi-list-columns me-1"></i> Lines <span class="text-danger">*</span></span>
+      <button type="button" class="btn btn-sm btn-outline-primary" id="add-line"><i class="bi bi-plus-lg me-1"></i>Add line</button>
+    </div>
+    <div class="card-body">
+      {{ lines.management_form }}
+      {% if lines.non_form_errors %}<div class="alert alert-danger py-2">{% for e in lines.non_form_errors %}<div>{{ e }}</div>{% endfor %}</div>{% endif %}
+      <div class="row g-2 small text-body-secondary fw-semibold d-none d-md-flex mb-1">
+        <div class="col-md-4">Account</div><div class="col-md-2">Debit (৳)</div><div class="col-md-2">Credit (৳)</div><div class="col-md-3">Description</div><div class="col-md-1 text-center">Remove</div>
+      </div>
+      <div id="line-rows">
+        {% for f in lines %}
+        <div class="row g-2 mb-2 line-row">
+          {% for e in f.non_field_errors %}<div class="col-12 invalid-feedback d-block">{{ e }}</div>{% endfor %}
+          <div class="col-md-4">{{ f.account }}{% for e in f.account.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}</div>
+          <div class="col-6 col-md-2">{{ f.debit }}</div>
+          <div class="col-6 col-md-2">{{ f.credit }}</div>
+          <div class="col-9 col-md-3">{{ f.description }}</div>
+          <div class="col-3 col-md-1 d-flex align-items-center justify-content-md-center"><div class="form-check">{{ f.DELETE }}</div></div>
+        </div>
+        {% endfor %}
+      </div>
+      <template id="empty-line">
+        <div class="row g-2 mb-2 line-row">
+          <div class="col-md-4">{{ lines.empty_form.account }}</div>
+          <div class="col-6 col-md-2">{{ lines.empty_form.debit }}</div>
+          <div class="col-6 col-md-2">{{ lines.empty_form.credit }}</div>
+          <div class="col-9 col-md-3">{{ lines.empty_form.description }}</div>
+          <div class="col-3 col-md-1 d-flex align-items-center justify-content-md-center"><div class="form-check">{{ lines.empty_form.DELETE }}</div></div>
+        </div>
+      </template>
+      <div class="d-flex justify-content-end gap-4 small fw-semibold mt-2"><span>Total debit: <span id="sum-dr">0.00</span></span><span>Total credit: <span id="sum-cr">0.00</span></span><span id="sum-diff" class="text-danger"></span></div>
+      <div class="form-text">Each line has either a debit or a credit. Debits and credits must be equal. Control accounts (inventory, payables, receivables) are not offered: only their documents post to them.</div>
+    </div>
+  </div>
+
+  <div class="d-flex gap-2">
+    <button type="submit" class="btn btn-primary"><i class="bi bi-save me-1"></i>Save draft</button>
+    <a class="btn btn-link" href="{% url 'accounting:voucher_list' %}">Cancel</a>
+  </div>
+</form>
+<script>
+(function () {
+  function sum(selector) {
+    var total = 0;
+    document.querySelectorAll(selector).forEach(function (el) { total += parseFloat(el.value) || 0; });
+    return total;
+  }
+  function refresh() {
+    var dr = sum('#line-rows input[name$="-debit"]'), cr = sum('#line-rows input[name$="-credit"]');
+    document.getElementById("sum-dr").textContent = dr.toFixed(2);
+    document.getElementById("sum-cr").textContent = cr.toFixed(2);
+    document.getElementById("sum-diff").textContent = Math.abs(dr - cr) > 0.004 ? "Difference: " + (dr - cr).toFixed(2) : "";
+  }
+  document.getElementById("line-rows").addEventListener("input", refresh);
+  document.getElementById("add-line").addEventListener("click", function () {
+    var total = document.getElementById("id_lines-TOTAL_FORMS");
+    var index = parseInt(total.value, 10);
+    var html = document.getElementById("empty-line").innerHTML.replace(/__prefix__/g, index);
+    document.getElementById("line-rows").insertAdjacentHTML("beforeend", html);
+    total.value = index + 1;
+  });
+  refresh();
+})();
+</script>
+{% endblock %}

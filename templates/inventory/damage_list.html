@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% load erp_tags humanize %}
+{% block title %}Stock damage{% endblock %}
+{% block page_title %}Stock damage{% endblock %}
+{% block page_icon %}bi-exclamation-octagon{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb"><ol class="breadcrumb">
+  <li class="breadcrumb-item"><a href="{% url 'core:module' 'inventory' %}">Inventory</a></li>
+  <li class="breadcrumb-item active" aria-current="page">Stock damage</li>
+</ol></nav>
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <div><h2 class="section-title">Damaged and expired stock</h2><div class="text-body-secondary small">{% if approval_needed %}Each report is approved before the stock is written off (approval policy).{% else %}Reports are written off at once (no approval required by the current policy).{% endif %}</div></div>
+  {% if can_create %}<a class="btn btn-primary" href="{% url 'inventory:damage_create' %}"><i class="bi bi-plus-lg me-1"></i> Report damage</a>{% endif %}
+</div>
+
+<nav class="status-tabs" aria-label="Filter by status">
+  <a href="?" class="{% if not status %}active{% endif %}">All</a>
+  {% for value, label, count in status_counts %}<a href="?status={{ value }}" class="{% if status == value %}active{% endif %}">{{ label }} <span class="count">{{ count }}</span></a>{% endfor %}
+</nav>
+
+<form method="get" class="table-toolbar accent-crimson" role="search"><div class="row g-2">
+  <input type="hidden" name="status" value="{{ status }}">
+  <div class="col-md-9"><input type="search" name="q" value="{{ q }}" class="form-control" placeholder="Search number, SKU or item" aria-label="Search"></div>
+  <div class="col-md-3 d-grid"><button class="btn btn-dark" type="submit"><i class="bi bi-search me-1"></i> Search</button></div>
+</div></form>
+
+<div class="card table-card accent-crimson">
+  <div class="table-responsive">
+    <table class="table data-table mb-0">
+      <thead><tr><th scope="col">Number</th><th scope="col">Found on</th><th scope="col">Warehouse</th><th scope="col">Item</th><th scope="col" class="num">Quantity</th><th scope="col">Reason</th><th scope="col">Status</th><th scope="col" class="d-none d-lg-table-cell">By</th></tr></thead>
+      <tbody>
+      {% for d in page %}
+        <tr>
+          <td><a class="sku" href="{% url 'inventory:damage_detail' d.pk %}">{{ d.number }}</a></td>
+          <td class="text-nowrap">{{ d.damage_date|date:"d M Y" }}</td>
+          <td>{{ d.warehouse.name }}</td>
+          <td><span class="sku">{{ d.product.sku }}</span><span class="cell-sub">{{ d.product.name|truncatechars:40 }}</span></td>
+          <td class="num">{{ d.quantity|intcomma }} <small class="text-body-secondary">{{ d.product.unit }}</small></td>
+          <td>{{ d.get_reason_display }}</td>
+          <td>{% status_badge d.status d.get_status_display %}</td>
+          <td class="d-none d-lg-table-cell small">{{ d.created_by.employee_id }}</td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="8" class="empty-state"><i class="bi bi-exclamation-octagon"></i>No damage reports.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% include "includes/pagination.html" with noun="report" noun_plural="reports" %}
+{% endblock %}

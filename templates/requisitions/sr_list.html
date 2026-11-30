@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% load erp_tags %}
+{% block title %}{{ title }}{% endblock %}
+{% block page_title %}{{ title }}{% endblock %}
+{% block page_icon %}bi-clipboard-check{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb"><ol class="breadcrumb">
+  <li class="breadcrumb-item"><a href="{% url 'core:module' 'inventory' %}">Inventory</a></li>
+  <li class="breadcrumb-item active" aria-current="page">{{ title }}</li>
+</ol></nav>
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <div><h2 class="section-title">{{ title }}</h2><div class="text-body-secondary small">{{ subtitle }}</div></div>
+  <div class="d-flex gap-2">
+    {% can "requisition.view_all" as can_view_issues %}{% if can_view_issues %}<a class="btn btn-light border" href="{% url 'requisitions:issue_list' %}"><i class="bi bi-box-arrow-right me-1"></i> Store issues</a>{% endif %}
+    {% if can_create %}<a class="btn btn-primary" href="{% url 'requisitions:sr_create' %}"><i class="bi bi-plus-lg me-1"></i> New requisition</a>{% endif %}
+  </div>
+</div>
+
+{% if not fixed %}
+<nav class="status-tabs" aria-label="Filter by status">
+  <a class="{% if not filter_form.status.value %}active{% endif %}" href="?">All</a>
+  {% for value, label, n in status_counts %}
+  <a class="{% if filter_form.status.value == value %}active{% endif %}" href="?status={{ value }}">{{ label }}<span class="count">{{ n }}</span></a>
+  {% endfor %}
+</nav>
+{% endif %}
+
+<form method="get" class="table-toolbar accent-crimson" role="search"><div class="row g-2 align-items-center">
+  <div class="col-md-7"><input type="search" name="q" value="{{ filter_form.q.value|default:'' }}" class="form-control" placeholder="SR number, department, purpose or requester" aria-label="Search"></div>
+  <div class="col-6 col-md-3"><div class="form-check"><input class="form-check-input" type="checkbox" name="mine" id="f-mine" {% if filter_form.mine.value %}checked{% endif %}><label class="form-check-label" for="f-mine">Only my requisitions</label></div></div>
+  {% if filter_form.status.value and not fixed %}<input type="hidden" name="status" value="{{ filter_form.status.value }}">{% endif %}
+  <div class="col-6 col-md-2 d-grid"><button class="btn btn-dark" type="submit"><i class="bi bi-funnel me-1"></i> Filter</button></div>
+</div></form>
+
+<div class="card table-card accent-crimson">
+  <div class="table-responsive">
+    <table class="table data-table mb-0">
+      <thead><tr><th>SR number</th><th>Date</th><th>Requested by</th><th class="d-none d-md-table-cell">Department</th><th class="d-none d-lg-table-cell">Purpose</th><th class="num">Items</th><th>Status</th></tr></thead>
+      <tbody>
+      {% for sr in page %}
+        <tr>
+          <td><a class="sku" href="{% url 'requisitions:sr_detail' sr.pk %}">{{ sr.sr_number }}</a></td>
+          <td class="text-nowrap">{{ sr.created_at|date:"d M Y" }}</td>
+          <td>{{ sr.created_by.employee_id }}<div class="small text-body-secondary">{{ sr.created_by.full_name }}</div></td>
+          <td class="d-none d-md-table-cell">{{ sr.department }}</td>
+          <td class="d-none d-lg-table-cell small">{{ sr.purpose|truncatechars:50 }}</td>
+          <td class="num">{{ sr.line_count }}</td>
+          <td>{% include "includes/doc_status_badge.html" with status=sr.status label=sr.get_status_display %}</td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="7" class="empty-state"><i class="bi bi-clipboard"></i>No requisitions here.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% include "includes/pagination.html" with noun="requisition" noun_plural="requisitions" %}
+{% endblock %}

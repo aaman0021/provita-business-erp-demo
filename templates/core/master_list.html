@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% load erp_tags humanize %}
+{% block title %}{{ master.title }}{% endblock %}
+{% block page_title %}{{ master.title }}{% endblock %}
+{% block page_icon %}{{ master.icon }}{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb"><ol class="breadcrumb">
+  <li class="breadcrumb-item"><a href="{% url 'core:module' master.module_key %}">{{ master.module_name }}</a></li>
+  <li class="breadcrumb-item active" aria-current="page">{{ master.title }}</li>
+</ol></nav>
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <div><h2 class="section-title">{{ master.title }}</h2><div class="text-body-secondary small">{{ master.description }}</div></div>
+  {% if can_manage %}<a class="btn btn-primary" href="{{ master.url_create }}"><i class="bi bi-plus-lg me-1"></i> New {{ master.noun }}</a>{% endif %}
+</div>
+
+<form method="get" class="table-toolbar accent-{{ master.accent }}" role="search"><div class="row g-2">
+  <div class="col-md-7"><input type="search" name="q" value="{{ q }}" class="form-control" placeholder="Search {{ master.noun_plural }}" aria-label="Search"></div>
+  <div class="col-6 col-md-2">
+    <select name="status" class="form-select" aria-label="Status">
+      <option value="active" {% if status == "active" %}selected{% endif %}>Active</option>
+      <option value="inactive" {% if status == "inactive" %}selected{% endif %}>Inactive</option>
+      <option value="all" {% if status == "all" %}selected{% endif %}>All</option>
+    </select>
+  </div>
+  <div class="col-6 col-md-3 d-grid"><button class="btn btn-dark" type="submit"><i class="bi bi-funnel me-1"></i> Filter</button></div>
+</div></form>
+
+<div class="card table-card accent-{{ master.accent }}">
+  <div class="table-responsive">
+    <table class="table data-table mb-0">
+      <thead>
+        <tr>
+          {% for c in master.columns %}<th scope="col" class="{% if c.kind == 'num' %}num{% endif %}{% if c.wide_only %} d-none d-lg-table-cell{% endif %}">{{ c.label }}</th>{% endfor %}
+          <th scope="col">Status</th>
+          {% if can_manage %}<th class="actions"><span class="visually-hidden">Actions</span></th>{% endif %}
+        </tr>
+      </thead>
+      <tbody>
+      {% for obj, cells in rows %}
+        <tr class="{% if not obj.is_active %}row-inactive{% endif %}">
+          {% for c, v in cells %}
+          <td class="{% if c.kind == 'num' %}num{% endif %}{% if c.wide_only %} d-none d-lg-table-cell{% endif %}">
+            {% if v is None or v == "" %}<span class="text-body-secondary">—</span>
+            {% elif c.kind == "code" %}<span class="sku">{{ v }}</span>
+            {% elif c.kind == "num" %}{{ v|intcomma }}
+            {% elif c.kind == "bool" %}{% if v %}Yes{% else %}No{% endif %}
+            {% elif c.kind == "long" %}<span class="small">{{ v|truncatechars:90 }}</span>
+            {% else %}{{ v }}{% endif %}
+          </td>
+          {% endfor %}
+          <td>{% include "includes/active_badge.html" with active=obj.is_active %}</td>
+          {% if can_manage %}
+          <td class="actions">
+            <div class="dropdown row-actions">
+              <button class="dropdown-toggle" type="button" data-bs-toggle="dropdown" data-bs-popper-config='{"strategy":"fixed"}' aria-expanded="false" aria-label="Actions for {{ obj }}"><i class="bi bi-three-dots"></i></button>
+              <ul class="dropdown-menu dropdown-menu-end">
+                <li><a class="dropdown-item" href="{% url master.namespace|add:':'|add:master.key|add:'_update' obj.pk %}"><i class="bi bi-pencil"></i> Edit</a></li>
+                <li><hr class="dropdown-divider"></li>
+                <li>{% url master.namespace|add:':'|add:master.key|add:'_set_active' obj.pk as toggle_url %}{% include "includes/status_toggle.html" with url=toggle_url is_active=obj.is_active name=obj menu=True %}</li>
+              </ul>
+            </div>
+          </td>
+          {% endif %}
+        </tr>
+      {% empty %}
+        <tr><td colspan="{{ master.columns|length|add:2 }}" class="empty-state"><i class="bi {{ master.icon }}"></i>No {{ master.noun_plural }} match. {% if can_manage %}Use “New {{ master.noun }}” to add one.{% endif %}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% include "includes/pagination.html" with noun=master.noun noun_plural=master.noun_plural %}
+{% endblock %}

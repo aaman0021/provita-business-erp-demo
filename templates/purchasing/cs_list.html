@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% load erp_tags %}
+{% block title %}Comparative statements{% endblock %}
+{% block page_title %}Comparative statements{% endblock %}
+{% block page_icon %}bi-layout-three-columns{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb"><ol class="breadcrumb">
+  <li class="breadcrumb-item"><a href="{% url 'core:module' 'procurement' %}">Procurement</a></li>
+  <li class="breadcrumb-item active" aria-current="page">Comparative Statement</li>
+</ol></nav>
+
+<div class="mb-3"><h2 class="section-title">Comparative statements</h2><div class="text-body-secondary small">Supplier quotations for an approved requisition, side by side. Choosing a supplier creates the purchase order; a supplier that is not the cheapest needs a written justification.</div></div>
+
+{% if ready %}
+<div class="card mb-3 border-warning-subtle">
+  <div class="card-header"><i class="bi bi-hourglass-split me-1"></i> Approved requisitions waiting for quotations</div>
+  <ul class="list-group list-group-flush">
+    {% for pr in ready %}
+    <li class="list-group-item d-flex flex-wrap justify-content-between align-items-center gap-2">
+      <span><a class="sku" href="{% url 'purchasing:pr_detail' pr.pk %}">{{ pr }}</a> {{ pr.department }} — {{ pr.purpose|truncatechars:60 }}</span>
+      <form method="post" action="{% url 'purchasing:cs_create' pr.pk %}">{% csrf_token %}<button class="btn btn-sm btn-primary" type="submit"><i class="bi bi-plus-lg me-1"></i> Start statement</button></form>
+    </li>
+    {% endfor %}
+  </ul>
+</div>
+{% endif %}
+
+<form method="get" class="table-toolbar accent-amber" role="search"><div class="row g-2">
+  <div class="col-md-7"><input type="search" name="q" value="{{ filter_form.q.value|default:'' }}" class="form-control" placeholder="Statement or requisition number, purpose" aria-label="Search"></div>
+  <div class="col-md-3"><select name="status" class="form-select" aria-label="Status">{% for value, label in filter_form.fields.status.choices %}<option value="{{ value }}" {% if filter_form.status.value == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+  <div class="col-md-2 d-grid"><button class="btn btn-dark" type="submit"><i class="bi bi-funnel me-1"></i> Filter</button></div>
+</div></form>
+
+<div class="card table-card accent-amber">
+  <div class="table-responsive">
+    <table class="table data-table mb-0">
+      <thead><tr><th scope="col">Number</th><th scope="col">Requisition</th><th scope="col" class="num">Quotations</th><th scope="col">Chosen supplier</th><th scope="col">Purchase order</th><th scope="col">Status</th></tr></thead>
+      <tbody>
+      {% for cs in page %}
+        <tr>
+          <td><a class="sku" href="{% url 'purchasing:cs_detail' cs.pk %}">{{ cs }}</a></td>
+          <td><span class="sku">{{ cs.requisition }}</span><span class="cell-sub">{{ cs.requisition.purpose|truncatechars:50 }}</span></td>
+          <td class="num">{{ cs.quote_count }}</td>
+          <td>{{ cs.chosen.supplier|default:"—" }}</td>
+          <td>{% if cs.purchase_order %}<a class="sku" href="{% url 'purchasing:po_detail' cs.purchase_order.pk %}">{{ cs.purchase_order }}</a>{% else %}—{% endif %}</td>
+          <td>{% status_badge cs.status cs.get_status_display %}</td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="6" class="empty-state"><i class="bi bi-layout-three-columns"></i>No comparative statements match.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% include "includes/pagination.html" with noun="statement" noun_plural="statements" %}
+{% endblock %}

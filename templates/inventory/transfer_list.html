@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% load erp_tags humanize %}
+{% block title %}{{ title }}{% endblock %}
+{% block page_title %}{{ title }}{% endblock %}
+{% block page_icon %}{% if kind == "PUTAWAY" %}bi-box-arrow-in-right{% else %}bi-arrow-left-right{% endif %}{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb"><ol class="breadcrumb">
+  <li class="breadcrumb-item"><a href="{% url 'core:module' 'inventory' %}">Inventory</a></li>
+  <li class="breadcrumb-item active" aria-current="page">{{ title }}</li>
+</ol></nav>
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <div>
+    <h2 class="section-title">{{ title }}</h2>
+    <div class="text-body-secondary small">{% if kind == "PUTAWAY" %}Goods received into a receiving area are put away into a storage warehouse.{% else %}Move stock from one warehouse to another. Both sides are posted together, or not at all.{% endif %}</div>
+  </div>
+  {% if can_create %}
+  <a class="btn btn-primary" href="{% if kind == 'PUTAWAY' %}{% url 'inventory:putaway_create' %}{% else %}{% url 'inventory:transfer_create' %}{% endif %}"><i class="bi bi-plus-lg me-1"></i> {% if kind == "PUTAWAY" %}New putaway{% else %}New transfer{% endif %}</a>
+  {% endif %}
+</div>
+
+{% if kind == "PUTAWAY" %}
+<div class="card table-card accent-crimson mb-4">
+  <div class="card-header"><i class="bi bi-inboxes me-1"></i> Waiting in receiving areas</div>
+  <div class="table-responsive">
+    <table class="table data-table table-sm mb-0">
+      <thead><tr><th scope="col">Receiving area</th><th scope="col">SKU</th><th scope="col">Item</th><th scope="col" class="num">Quantity</th><th class="actions"><span class="visually-hidden">Actions</span></th></tr></thead>
+      <tbody>
+      {% for b in waiting %}
+        <tr>
+          <td class="sku small">{{ b.warehouse.code }}</td>
+          <td><a class="sku" href="{% url 'catalog:product_detail' b.product_id %}">{{ b.product.sku }}</a></td>
+          <td>{{ b.product.name }}</td>
+          <td class="num">{{ b.quantity|intcomma }} <small class="text-body-secondary">{{ b.product.unit }}</small></td>
+          <td class="actions">{% if can_create %}<a class="btn btn-sm btn-outline-primary" href="{% url 'inventory:putaway_create' %}?from={{ b.warehouse_id }}">Put away</a>{% endif %}</td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="5" class="empty-state"><i class="bi bi-check2-circle"></i>Nothing is waiting in a receiving area.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+
+<nav class="status-tabs" aria-label="Filter by status">
+  <a href="?" class="{% if not status %}active{% endif %}">All</a>
+  {% for value, label, count in status_counts %}<a href="?status={{ value }}" class="{% if status == value %}active{% endif %}">{{ label }} <span class="count">{{ count }}</span></a>{% endfor %}
+</nav>
+
+<div class="card table-card accent-crimson">
+  <div class="table-responsive">
+    <table class="table data-table mb-0">
+      <thead><tr><th scope="col">Number</th><th scope="col">Date</th><th scope="col">From</th><th scope="col">To</th><th scope="col" class="num">Items</th><th scope="col" class="num">Units</th><th scope="col">Status</th><th scope="col" class="d-none d-lg-table-cell">By</th></tr></thead>
+      <tbody>
+      {% for t in page %}
+        <tr>
+          <td><a class="sku" href="{% url 'inventory:transfer_detail' t.pk %}">{{ t.number }}</a>{% if t.reference %}<span class="cell-sub">{{ t.reference }}</span>{% endif %}</td>
+          <td class="text-nowrap">{{ t.transfer_date|date:"d M Y" }}</td>
+          <td>{{ t.from_warehouse.name }}</td>
+          <td>{{ t.to_warehouse.name }}</td>
+          <td class="num">{{ t.line_count }}</td>
+          <td class="num">{{ t.units|intcomma }}</td>
+          <td>{% status_badge t.status t.get_status_display %}</td>
+          <td class="d-none d-lg-table-cell small">{{ t.created_by.employee_id }}</td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="8" class="empty-state"><i class="bi bi-arrow-left-right"></i>No {% if kind == "PUTAWAY" %}putaways{% else %}transfers{% endif %} yet.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% include "includes/pagination.html" with noun="document" noun_plural="documents" %}
+{% endblock %}

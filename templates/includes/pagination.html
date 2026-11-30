@@ -1,0 +1,31 @@
+{% load erp_tags %}
+{# Table footer: record range, rows per page, page links. Use: {% include "includes/pagination.html" with noun="product" noun_plural="products" %} #}
+<div class="table-footer">
+  <span>
+    {% if page.paginator.count %}Showing {{ page.start_index }}–{{ page.end_index }} of {{ page.paginator.count }} {% if page.paginator.count == 1 %}{{ noun|default:"record" }}{% else %}{{ noun_plural|default:"records" }}{% endif %}{% else %}No {{ noun_plural|default:"records" }}{% endif %}
+  </span>
+  <div class="d-flex flex-wrap align-items-center gap-3">
+    <form method="get" class="d-flex align-items-center gap-2">
+      {% hidden_query_inputs "per_page" "page" %}
+      <label for="per-page" class="mb-0">Rows</label>
+      <select id="per-page" name="per_page" class="form-select" data-autosubmit aria-label="Rows per page">
+        {% page_sizes as sizes %}
+        {% for n in sizes %}<option value="{{ n }}" {% if page.paginator.per_page == n %}selected{% endif %}>{{ n }}</option>{% endfor %}
+      </select>
+      <noscript><button type="submit" class="btn btn-sm btn-light">Apply</button></noscript>
+    </form>
+    {% if page.paginator.num_pages > 1 %}
+    <nav aria-label="Pagination">
+      <ul class="pagination pagination-sm">
+        {% if page.has_previous %}
+        <li class="page-item"><a class="page-link" href="?{% query_transform page=page.previous_page_number %}" aria-label="Previous page"><i class="bi bi-chevron-left"></i></a></li>
+        {% else %}<li class="page-item disabled"><span class="page-link"><i class="bi bi-chevron-left"></i></span></li>{% endif %}
+        <li class="page-item active" aria-current="page"><span class="page-link">{{ page.number }} / {{ page.paginator.num_pages }}</span></li>
+        {% if page.has_next %}
+        <li class="page-item"><a class="page-link" href="?{% query_transform page=page.next_page_number %}" aria-label="Next page"><i class="bi bi-chevron-right"></i></a></li>
+        {% else %}<li class="page-item disabled"><span class="page-link"><i class="bi bi-chevron-right"></i></span></li>{% endif %}
+      </ul>
+    </nav>
+    {% endif %}
+  </div>
+</div>

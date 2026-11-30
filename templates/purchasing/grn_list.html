@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% load erp_tags %}
+{% block title %}Goods receipts{% endblock %}
+{% block page_title %}Goods receipts{% endblock %}
+{% block page_icon %}bi-box-arrow-in-down{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb"><ol class="breadcrumb">
+  <li class="breadcrumb-item"><a href="{% url 'core:module' 'procurement' %}">Procurement</a></li>
+  <li class="breadcrumb-item active" aria-current="page">Goods receipts</li>
+</ol></nav>
+
+<h2 class="section-title">Waiting to be received</h2>
+<p class="text-body-secondary small">Approved purchase orders with goods still outstanding.</p>
+<div class="row g-3 mb-4">
+  {% for po in awaiting %}
+  <div class="col-md-6 col-xl-4">
+    <div class="menu-card">
+      <span class="menu-icon"><i class="bi bi-truck"></i></span>
+      <span class="flex-grow-1">
+        <a class="menu-title d-block sku" href="{% url 'purchasing:po_detail' po.pk %}">{{ po.po_number }}</a>
+        <span class="menu-desc d-block">{{ po.supplier.name }}</span>
+        <span class="menu-desc">{% if po.expected_date %}Expected {{ po.expected_date|date:"d M" }} · {% endif %}{% include "includes/doc_status_badge.html" with status=po.status label=po.get_status_display %}</span>
+      </span>
+      {% if can_receive %}<a class="btn btn-sm btn-primary" href="{% url 'purchasing:grn_create' po.pk %}">Receive</a>{% endif %}
+    </div>
+  </div>
+  {% empty %}
+  <div class="col-12"><div class="card p-4 text-body-secondary text-center"><i class="bi bi-check2-all fs-3 d-block mb-1"></i>Nothing is waiting to be received.</div></div>
+  {% endfor %}
+</div>
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+  <h2 class="section-title mb-0">Posted receipts</h2>
+  <form method="get" class="d-flex gap-2" role="search">
+    <input type="search" name="q" value="{{ q }}" class="form-control" placeholder="GRN, PO, supplier or challan" aria-label="Search receipts">
+    <button class="btn btn-dark" type="submit" aria-label="Search"><i class="bi bi-search"></i></button>
+  </form>
+</div>
+<div class="card table-card accent-amber">
+  <div class="table-responsive">
+    <table class="table data-table mb-0">
+      <thead><tr><th>GRN</th><th>Date</th><th>PO</th><th>Supplier</th><th class="d-none d-md-table-cell">Challan</th><th class="num">Lines</th><th class="num">Units</th><th class="d-none d-lg-table-cell">By</th></tr></thead>
+      <tbody>
+      {% for r in page %}
+        <tr>
+          <td><a class="sku" href="{% url 'purchasing:grn_detail' r.pk %}">{{ r.grn_number }}</a></td>
+          <td class="text-nowrap">{{ r.received_date|date:"d M Y" }}</td>
+          <td><a class="sku" href="{% url 'purchasing:po_detail' r.purchase_order_id %}">{{ r.purchase_order.po_number }}</a></td>
+          <td>{{ r.purchase_order.supplier.name }}</td>
+          <td class="d-none d-md-table-cell">{{ r.delivery_challan_no|default:"—" }}</td>
+          <td class="num">{{ r.line_count }}</td>
+          <td class="num">{{ r.units }}</td>
+          <td class="d-none d-lg-table-cell small">{{ r.received_by.employee_id }}</td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="8" class="empty-state">No goods receipts yet.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% include "includes/pagination.html" with noun="receipt" noun_plural="receipts" %}
+{% endblock %}

@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}Store issues{% endblock %}
+{% block page_title %}Store issues{% endblock %}
+{% block page_icon %}bi-box-arrow-right{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb"><ol class="breadcrumb">
+  <li class="breadcrumb-item"><a href="{% url 'core:module' 'inventory' %}">Inventory</a></li>
+  <li class="breadcrumb-item active" aria-current="page">Store issues</li>
+</ol></nav>
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <div><h2 class="section-title">Issued against requisitions</h2><div class="text-body-secondary small">Every hand-out from the store, linked to its requisition and stock movements.</div></div>
+  <div class="d-flex gap-2">
+    <a class="btn btn-light border" href="{% url 'requisitions:sr_to_issue' %}"><i class="bi bi-hourglass-split me-1"></i> Waiting to be issued</a>
+    <form method="get" class="d-flex gap-2" role="search">
+      <input type="search" name="q" value="{{ q }}" class="form-control" placeholder="Issue, SR or department" aria-label="Search issues">
+      <button class="btn btn-dark" type="submit" aria-label="Search"><i class="bi bi-search"></i></button>
+    </form>
+  </div>
+</div>
+<div class="card table-card accent-crimson">
+  <div class="table-responsive">
+    <table class="table data-table mb-0">
+      <thead><tr><th>Issue</th><th>Date</th><th>Requisition</th><th>Department</th><th class="num">Items</th><th class="num">Units</th><th class="d-none d-lg-table-cell">Issued by</th></tr></thead>
+      <tbody>
+      {% for i in page %}
+        <tr>
+          <td><a class="sku" href="{% url 'requisitions:issue_detail' i.pk %}">{{ i.issue_number }}</a></td>
+          <td class="text-nowrap">{{ i.issued_date|date:"d M Y" }}</td>
+          <td><a class="sku" href="{% url 'requisitions:sr_detail' i.requisition_id %}">{{ i.requisition.sr_number }}</a></td>
+          <td>{{ i.requisition.department }}</td>
+          <td class="num">{{ i.line_count }}</td>
+          <td class="num">{{ i.units }}</td>
+          <td class="d-none d-lg-table-cell small">{{ i.issued_by.employee_id }}</td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="7" class="empty-state">Nothing issued against requisitions yet.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% include "includes/pagination.html" with noun="issue" noun_plural="issues" %}
+{% endblock %}

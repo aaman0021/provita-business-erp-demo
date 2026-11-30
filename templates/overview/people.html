@@ -1,0 +1,6 @@
+<div class="row g-3">
+  <div class="col-sm-6 col-xl-3"><a class="card kpi-card accent-slate" href="{% url 'accounts:hr_employee_list' %}"><span class="kpi-icon"><i class="bi bi-people"></i></span><div><div class="kpi-label">Working employees</div><div class="kpi-value">{{ data.working }}</div></div></a></div>
+  <div class="col-sm-6 col-xl-3"><a class="card kpi-card accent-amber" href="{% url 'accounts:hr_employee_list' %}?status=ON_LEAVE"><span class="kpi-icon"><i class="bi bi-airplane"></i></span><div><div class="kpi-label">On leave</div><div class="kpi-value">{{ data.on_leave }}</div></div></a></div>
+  <div class="col-sm-6 col-xl-3"><a class="card kpi-card accent-cyan" href="{% url 'accounts:hr_employee_list' %}?account=no"><span class="kpi-icon"><i class="bi bi-person-dash"></i></span><div><div class="kpi-label">Working, no login</div><div class="kpi-value">{{ data.without_login }}</div></div></a></div>
+  <div class="col-sm-6 col-xl-3"><a class="card kpi-card accent-violet" href="{% url 'accounts:department_list' %}"><span class="kpi-icon"><i class="bi bi-diagram-3"></i></span><div><div class="kpi-label">Departments</div><div class="kpi-value">{{ data.departments }}</div></div></a></div>
+</div>

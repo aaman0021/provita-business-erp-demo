@@ -1,0 +1,5 @@
+<div class="row g-3">
+  <div class="col-sm-6 col-xl-4"><a class="card kpi-card accent-amber" href="{% if data.can_approve %}{% url 'purchasing:po_approvals' %}{% else %}{% url 'purchasing:po_list' %}?status=SUBMITTED{% endif %}"><span class="kpi-icon"><i class="bi bi-hourglass-split"></i></span><div><div class="kpi-label">Purchase orders waiting for approval</div><div class="kpi-value">{{ data.awaiting_approval }}</div></div></a></div>
+  <div class="col-sm-6 col-xl-4"><a class="card kpi-card accent-blue" href="{% url 'purchasing:grn_list' %}"><span class="kpi-icon"><i class="bi bi-truck"></i></span><div><div class="kpi-label">Waiting to be received</div><div class="kpi-value">{{ data.awaiting_receipt }}</div></div></a></div>
+  <div class="col-sm-6 col-xl-4"><a class="card kpi-card accent-slate" href="{% url 'purchasing:po_list' %}"><span class="kpi-icon"><i class="bi bi-pencil-square"></i></span><div><div class="kpi-label">My drafts &amp; rejected orders</div><div class="kpi-value">{{ data.my_drafts }}</div></div></a></div>
+</div>

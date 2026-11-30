@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Permissions{% endblock %}
+{% block page_title %}Permissions{% endblock %}
+{% block page_icon %}bi-shield-lock{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb"><ol class="breadcrumb">
+  <li class="breadcrumb-item"><a href="{% url 'core:module' 'administration' %}">Administration</a></li>
+  <li class="breadcrumb-item active" aria-current="page">Permissions</li>
+</ol></nav>
+
+<div class="mb-3"><h2 class="section-title">Roles</h2><div class="text-body-secondary small">Every employee account has one role. The server checks these permissions on every page and action; anything not listed is refused.</div></div>
+
+<div class="row g-3 mb-4">
+  {% for r in roles %}
+  <div class="col-sm-6 col-xl">
+    <div class="card kpi-card h-100">
+      <div>
+        {% include "includes/role_badge.html" with role=r.code label=r.label %}
+        <div class="kpi-value mt-2">{{ r.users }}</div>
+        <div class="kpi-label">active account{{ r.users|pluralize }} · {{ r.count }} permissions</div>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+<div class="card table-card accent-slate">
+  <div class="card-header"><i class="bi bi-grid-3x3 me-1"></i> Permission matrix</div>
+  <div class="table-responsive">
+    <table class="table data-table table-sm mb-0">
+      <thead>
+        <tr><th scope="col">Action</th>{% for r in roles %}<th scope="col" class="text-center">{{ r.label }}</th>{% endfor %}</tr>
+      </thead>
+      <tbody>
+      {% for group, actions in groups.items %}
+        <tr><th colspan="{{ roles|length|add:1 }}" scope="rowgroup" class="small text-uppercase">{{ group }}</th></tr>
+        {% for a in actions %}
+        <tr>
+          <td class="sku small">{{ a.code }}</td>
+          {% for allowed in a.allowed %}
+          <td class="text-center">{% if allowed %}<i class="bi bi-check-circle-fill text-success" aria-label="Allowed"></i>{% else %}<i class="bi bi-dash text-body-tertiary" aria-label="Not allowed"></i>{% endif %}</td>
+          {% endfor %}
+        </tr>
+        {% endfor %}
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+<p class="small text-body-secondary mt-2">Some actions have extra rules on top of the role, for example: nobody approves their own purchase order or requisition, and an Administrator cannot remove their own access.</p>
+{% endblock %}

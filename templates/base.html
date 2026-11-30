@@ -1,0 +1,167 @@
+{% load static erp_tags %}<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Dashboard{% endblock %} · {{ SITE_NAME }}</title>
+  <link rel="icon" href="{% static 'img/logo.svg' %}" type="image/svg+xml">
+  <link rel="stylesheet" href="{% static 'vendor/bootstrap/bootstrap.min.css' %}">
+  <link rel="stylesheet" href="{% static 'vendor/bootstrap-icons/bootstrap-icons.min.css' %}">
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+</head>
+<body class="{% block body_class %}app-body{% endblock %}">
+{# Apply the remembered "icons only" sidebar before the page is drawn (no flicker). #}
+<script>try { if (localStorage.getItem("pv-sidebar") === "collapsed") document.body.classList.add("sidebar-collapsed"); } catch (e) {}</script>
+{% block body %}
+<div class="app-shell">
+  {# ---------- Sidebar (off-canvas on phones/tablets, collapsible to icons on desktop) ---------- #}
+  <aside class="offcanvas-lg offcanvas-start app-sidebar" tabindex="-1" id="appSidebar" aria-label="Main navigation">
+    <div class="sidebar-inner">
+      <div class="d-flex align-items-center">
+        <a class="sidebar-brand flex-grow-1" href="{% url 'core:dashboard' %}" title="{{ SITE_NAME }}">
+          <img src="{% static 'img/logo.svg' %}" alt="">
+          <span class="sidebar-brand-text nav-label">PROVITA<small>BUSINESS ERP</small></span>
+        </a>
+        <button type="button" class="btn-close btn-close-white d-lg-none" data-bs-dismiss="offcanvas"
+                data-bs-target="#appSidebar" aria-label="Close menu"></button>
+      </div>
+
+      {% if not user.must_change_password %}
+      <div class="sidebar-search nav-label" role="search">
+        <i class="bi bi-search" aria-hidden="true"></i>
+        <input type="search" id="sidebarSearch" placeholder="Find a menu…" aria-label="Find a menu" autocomplete="off">
+        <kbd title="Press / to search">/</kbd>
+      </div>
+      {% endif %}
+
+      <nav class="sidebar-nav" id="sidebarNav">
+        {% if not user.must_change_password %}
+        <a class="sidebar-link mt-1 {% if active_nav == 'dashboard' %}active{% endif %}" href="{% url 'core:dashboard' %}"
+           title="Modules" {% if active_nav == 'dashboard' %}aria-current="page"{% endif %}>
+          <span class="nav-icon accent-blue"><i class="bi bi-grid-3x3-gap"></i></span>
+          <span class="nav-label">All modules</span>
+        </a>
+
+        {% for g in nav_tree %}
+        {% ifchanged g.section %}<div class="sidebar-section">{{ g.section }}</div>{% endifchanged %}
+        <div class="nav-group accent-{{ g.accent }} {% if g.active %}is-active{% endif %}" data-group="{{ g.key }}">
+          <div class="nav-group-head">
+            <a class="nav-group-link" href="{{ g.url }}" title="{{ g.name }}">
+              <span class="nav-icon"><i class="bi {{ g.icon }}"></i></span>
+              <span class="nav-label">{{ g.name }}</span>
+              {% if g.badge %}<span class="nav-badge nav-badge-action" title="{{ g.badge }} waiting for action">{{ g.badge }}</span>{% endif %}
+            </a>
+            <button class="nav-caret nav-label {% if not g.active %}collapsed{% endif %}" type="button"
+                    data-bs-toggle="collapse" data-bs-target="#nav-{{ g.key }}"
+                    aria-expanded="{% if g.active %}true{% else %}false{% endif %}" aria-controls="nav-{{ g.key }}"
+                    aria-label="Show {{ g.name }} menus"><i class="bi bi-chevron-down"></i></button>
+          </div>
+          <div class="collapse {% if g.active %}show{% endif %}" id="nav-{{ g.key }}">
+            <ul class="nav-items">
+              {% for item in g.items %}
+              <li>
+                {% if item.soon %}
+                <span class="nav-item-link is-soon" title="{{ item.label }} — coming soon">
+                  <i class="bi {{ item.icon }}" aria-hidden="true"></i>
+                  <span class="nav-item-label">{{ item.label }}</span>
+                  <span class="badge-soon">Soon</span>
+                </span>
+                {% else %}
+                <a class="nav-item-link {% if item.active %}active{% endif %}" href="{{ item.url }}"
+                   {% if item.active %}aria-current="page"{% endif %}>
+                  <i class="bi {{ item.icon }}" aria-hidden="true"></i>
+                  <span class="nav-item-label">{{ item.label }}</span>
+                  {% if item.badge %}<span class="nav-badge nav-badge-{{ item.badge_style }}">{{ item.badge }}</span>{% endif %}
+                </a>
+                {% endif %}
+              </li>
+              {% endfor %}
+            </ul>
+          </div>
+        </div>
+        {% endfor %}
+        <p class="sidebar-empty small" id="sidebarEmpty" hidden>No menu matches your search.</p>
+        {% endif %}
+      </nav>
+
+      <div class="sidebar-user dropup">
+        <button class="dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" title="{{ user.full_name }}">
+          <span class="avatar">{{ user.full_name|initials }}</span>
+          <span class="nav-label"><span class="user-name">{{ user.full_name }}</span><span class="user-role">{{ user.employee_id }} · {{ user.get_role_display }}</span></span>
+        </button>
+        <ul class="dropdown-menu shadow">
+          {% if not user.must_change_password %}
+          <li><a class="dropdown-item" href="{% url 'accounts:profile' %}"><i class="bi bi-person-badge me-2"></i>My profile</a></li>
+          <li><a class="dropdown-item" href="{% url 'accounts:directory' %}"><i class="bi bi-person-lines-fill me-2"></i>Employee directory</a></li>
+          {% endif %}
+          <li><a class="dropdown-item" href="{% url 'accounts:password_change' %}"><i class="bi bi-key me-2"></i>Change password</a></li>
+          <li><hr class="dropdown-divider"></li>
+          <li>
+            <form method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}
+              <button type="submit" class="dropdown-item text-danger"><i class="bi bi-box-arrow-right me-2"></i>Log out</button>
+            </form>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </aside>
+
+  {# ---------- Main area ---------- #}
+  <div class="app-main">
+    <header class="app-topbar">
+      <button class="btn-menu d-lg-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#appSidebar"
+              aria-controls="appSidebar" aria-label="Open menu"><i class="bi bi-list fs-4"></i></button>
+      <button class="btn-menu btn-collapse d-none d-lg-inline-flex" type="button" id="sidebarToggle"
+              aria-label="Collapse or expand the sidebar" title="Collapse / expand sidebar"><i class="bi bi-layout-sidebar-inset"></i></button>
+      <div class="page-heading">
+        <span class="page-icon"><i class="bi {% block page_icon %}bi-grid-3x3-gap{% endblock %}"></i></span>
+        <h1 class="page-title">{% block page_title %}Modules{% endblock %}</h1>
+      </div>
+      <div class="ms-auto d-none d-md-flex gap-2">
+        <div class="chip chip-company">
+          <span class="chip-icon">PF</span>
+          <span><small>COMPANY</small><strong>{{ COMPANY_NAME }}</strong></span>
+        </div>
+        <div class="chip chip-project d-none d-lg-inline-flex">
+          <span class="chip-icon"><i class="bi bi-egg-fried"></i></span>
+          <span><small>PROJECT</small><strong>{{ PROJECT_NAME }}</strong></span>
+        </div>
+        <div class="chip chip-role d-none d-xl-inline-flex">
+          <span class="chip-icon"><i class="bi bi-shield-check"></i></span>
+          <span><small>ROLE</small><strong>{{ user.get_role_display }}</strong></span>
+        </div>
+      </div>
+    </header>
+
+    <main class="app-content">
+      {% include "includes/messages.html" %}
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</div>
+
+{# Standard confirmation dialog used by every form with data-confirm="…" (static/js/app.js). #}
+<div class="modal fade confirm-modal" id="confirmModal" tabindex="-1" aria-labelledby="confirmModalTitle" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <div class="d-flex align-items-center gap-3">
+          <span class="confirm-icon"><i class="bi bi-exclamation-triangle"></i></span>
+          <h5 class="modal-title mb-0" id="confirmModalTitle">Please confirm</h5>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body" id="confirmModalBody"></div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-light" data-bs-dismiss="modal">Go back</button>
+        <button type="button" class="btn btn-primary" id="confirmModalOk">Confirm</button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+<script src="{% static 'vendor/bootstrap/bootstrap.bundle.min.js' %}"></script>
+<script src="{% static 'js/app.js' %}"></script>
+</body>
+</html>

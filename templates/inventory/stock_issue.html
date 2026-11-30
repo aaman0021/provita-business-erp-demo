@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Stock issue{% endblock %}
+{% block page_title %}Stock issue{% endblock %}
+{% block page_icon %}bi-box-arrow-right{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb"><ol class="breadcrumb">
+  <li class="breadcrumb-item"><a href="{% url 'core:module' 'inventory' %}">Inventory</a></li>
+  <li class="breadcrumb-item active" aria-current="page">Stock issue</li>
+</ol></nav>
+<div class="row g-3">
+  <div class="col-lg-7">
+    <div class="card">
+      <div class="card-header"><i class="bi bi-box-arrow-right me-1"></i> Issue stock out of the store</div>
+      <div class="card-body">
+        <p class="text-body-secondary small">Only active products that have stock are listed. The quantity can never be more than what is on hand.</p>
+        <form method="post" novalidate>
+          {% csrf_token %}
+          {% if form.non_field_errors %}<div class="alert alert-danger">{% for e in form.non_field_errors %}<div>{{ e }}</div>{% endfor %}</div>{% endif %}
+          {% include "includes/field.html" with field=form.product %}
+          <div class="row g-3">
+            <div class="col-md-5">{% include "includes/field.html" with field=form.quantity %}</div>
+            <div class="col-md-7">{% include "includes/field.html" with field=form.reason %}</div>
+          </div>
+          {% include "includes/field.html" with field=form.note %}
+          <button type="submit" class="btn btn-primary"><i class="bi bi-check2 me-1"></i>Issue stock</button>
+          <a class="btn btn-link" href="{% url 'inventory:stock_levels' %}">Back to stock</a>
+        </form>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-5">
+    <div class="card h-100">
+      <div class="card-header"><i class="bi bi-clock-history me-1"></i> Recent issues</div>
+      {% include "inventory/_movement_rows.html" with movements=recent empty_text="No stock issued yet." %}
+    </div>
+  </div>
+</div>
+{% endblock %}

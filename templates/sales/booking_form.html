@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}New DOC booking{% endblock %}
+{% block page_title %}New DOC booking{% endblock %}
+{% block page_icon %}bi-calendar-check{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb"><ol class="breadcrumb">
+  <li class="breadcrumb-item"><a href="{% url 'core:module' 'sales' %}">Sales</a></li>
+  <li class="breadcrumb-item"><a href="{% url 'sales:booking_list' %}">Doc Booking</a></li>
+  <li class="breadcrumb-item active" aria-current="page">New</li>
+</ol></nav>
+
+<form method="post" novalidate class="card" style="max-width: 48rem">
+  {% csrf_token %}
+  <div class="card-header"><i class="bi bi-egg me-1"></i> Booking</div>
+  <div class="card-body"><div class="row g-3">
+    {% if form.non_field_errors %}<div class="col-12"><div class="alert alert-danger mb-0">{% for e in form.non_field_errors %}<div>{{ e }}</div>{% endfor %}</div></div>{% endif %}
+    <div class="col-md-6">{% include "includes/field.html" with field=form.customer %}</div>
+    <div class="col-md-6">{% include "includes/field.html" with field=form.product %}</div>
+    <div class="col-md-4">{% include "includes/field.html" with field=form.hatch_date %}</div>
+    <div class="col-md-4">{% include "includes/field.html" with field=form.quantity %}</div>
+    <div class="col-md-4">{% include "includes/field.html" with field=form.advance %}</div>
+  </div>
+  <div class="form-text mt-2">The rate is taken from the sales price chart for the hatch date.</div></div>
+  <div class="card-footer d-flex gap-2">
+    <button type="submit" class="btn btn-primary"><i class="bi bi-save me-1"></i>Book</button>
+    <a class="btn btn-link" href="{% url 'sales:booking_list' %}">Cancel</a>
+  </div>
+</form>
+{% endblock %}

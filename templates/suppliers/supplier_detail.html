@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% load erp_tags %}
+{% block title %}{{ supplier.code }}{% endblock %}
+{% block page_title %}Supplier{% endblock %}
+{% block page_icon %}bi-truck{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb"><ol class="breadcrumb">
+  <li class="breadcrumb-item"><a href="{% url 'core:module' 'masters' %}">Masters</a></li>
+  <li class="breadcrumb-item"><a href="{% url 'suppliers:supplier_list' %}">Suppliers</a></li>
+  <li class="breadcrumb-item active" aria-current="page">{{ supplier.code }}</li>
+</ol></nav>
+
+<div class="card module-banner mb-3 accent-teal">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+    <div class="d-flex align-items-center gap-3">
+      <span class="module-icon"><i class="bi bi-truck"></i></span>
+      <div>
+        <div class="eyebrow sku">{{ supplier.code }}</div>
+        <h2>{{ supplier.name }}</h2>
+        {% include "includes/active_badge.html" with active=supplier.is_active %}
+      </div>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+      {% if can_manage %}<a class="btn btn-outline-primary" href="{% url 'suppliers:supplier_update' supplier.pk %}"><i class="bi bi-pencil me-1"></i>Edit</a>{% endif %}
+      {% if can_change_status %}{% url 'suppliers:supplier_set_active' supplier.pk as toggle_url %}{% include "includes/status_toggle.html" with url=toggle_url is_active=supplier.is_active name=supplier.code %}{% endif %}
+    </div>
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-5">
+    <div class="card h-100"><div class="card-header"><i class="bi bi-person-lines-fill me-1"></i> Contact</div><div class="card-body">
+      <dl class="row details mb-0">
+        <dt class="col-sm-4">Contact person</dt><dd class="col-sm-8">{{ supplier.contact_person|default:"—" }}</dd>
+        <dt class="col-sm-4">Phone</dt><dd class="col-sm-8">{% if supplier.phone %}<a href="tel:{{ supplier.phone }}">{{ supplier.phone }}</a>{% else %}—{% endif %}</dd>
+        <dt class="col-sm-4">Email</dt><dd class="col-sm-8">{% if supplier.email %}<a href="mailto:{{ supplier.email }}">{{ supplier.email }}</a>{% else %}—{% endif %}</dd>
+        <dt class="col-sm-4">Address</dt><dd class="col-sm-8">{{ supplier.address|default:"—"|linebreaksbr }}</dd>
+        <dt class="col-sm-4">Notes</dt><dd class="col-sm-8">{{ supplier.notes|default:"—"|linebreaksbr }}</dd>
+      </dl>
+    </div></div>
+  </div>
+  <div class="col-lg-7">
+    <div class="card h-100">
+      <div class="card-header"><i class="bi bi-box-seam me-1"></i> Products with this preferred supplier</div>
+      <div class="table-responsive">
+        <table class="table data-table table-sm mb-0">
+          <thead><tr><th>SKU</th><th>Name</th><th class="d-none d-md-table-cell">Category</th><th>Stock</th></tr></thead>
+          <tbody>
+          {% for p in products %}
+            <tr>
+              <td><a class="sku" href="{% url 'catalog:product_detail' p.pk %}">{{ p.sku }}</a></td>
+              <td>{{ p.name }}</td>
+              <td class="d-none d-md-table-cell">{{ p.category.name }}</td>
+              <td>{% include "includes/stock_badge.html" with status=p.stock_status label=p.stock_status_label %}</td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="4" class="empty-state">No products list this supplier yet.</td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <div class="card-header border-top"><i class="bi bi-receipt me-1"></i> Recent purchase orders</div>
+      <ul class="list-group list-group-flush">
+        {% for po in purchase_orders %}
+        <li class="list-group-item bg-transparent d-flex justify-content-between align-items-center small">
+          <span><a class="sku" href="{% url 'purchasing:po_detail' po.pk %}">{{ po.po_number }}</a> · {{ po.order_date|date:"d M Y" }}</span>
+          {% include "includes/doc_status_badge.html" with status=po.status label=po.get_status_display %}
+        </li>
+        {% empty %}
+        <li class="list-group-item bg-transparent small text-body-secondary">No purchase orders yet.</li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+</div>
+{% endblock %}

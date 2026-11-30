@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% load erp_tags %}
+{% block title %}GL vouchers{% endblock %}
+{% block page_title %}GL vouchers{% endblock %}
+{% block page_icon %}bi-receipt-cutoff{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb"><ol class="breadcrumb">
+  <li class="breadcrumb-item"><a href="{% url 'core:module' 'accounting' %}">Accounting</a></li>
+  <li class="breadcrumb-item active" aria-current="page">GL voucher</li>
+</ol></nav>
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <div><h2 class="section-title">GL vouchers</h2><div class="text-body-secondary small">Double-entry vouchers. A draft is posted by a second person (maker–checker); posted vouchers are corrected by reversal, never edited.{% if drafts %} <strong>{{ drafts }} draft(s) waiting to be posted.</strong>{% endif %}</div></div>
+  {% if can_create %}<a class="btn btn-primary" href="{% url 'accounting:voucher_create' %}"><i class="bi bi-plus-lg me-1"></i> New voucher</a>{% endif %}
+</div>
+
+<form method="get" class="table-toolbar accent-emerald" role="search"><div class="row g-2">
+  <div class="col-md-5"><input type="search" name="q" value="{{ filter_form.q.value|default:'' }}" class="form-control" placeholder="Number, narration or source document" aria-label="Search"></div>
+  <div class="col-6 col-md-2"><select name="status" class="form-select" aria-label="Status">{% for value, label in filter_form.fields.status.choices %}<option value="{{ value }}" {% if filter_form.status.value == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+  <div class="col-6 col-md-3"><select name="voucher_type" class="form-select" aria-label="Voucher type">{% for value, label in filter_form.fields.voucher_type.choices %}<option value="{{ value }}" {% if filter_form.voucher_type.value|stringformat:"s" == value|stringformat:"s" %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+  <div class="col-md-2 d-grid"><button class="btn btn-dark" type="submit"><i class="bi bi-funnel me-1"></i> Filter</button></div>
+</div></form>
+
+<div class="card table-card accent-emerald">
+  <div class="table-responsive">
+    <table class="table data-table mb-0">
+      <thead><tr><th scope="col">Number</th><th scope="col">Date</th><th scope="col">Type</th><th scope="col">Narration</th><th scope="col" class="num">Amount (৳)</th><th scope="col">Source</th><th scope="col">Status</th></tr></thead>
+      <tbody>
+      {% for v in page %}
+        <tr>
+          <td><a class="sku" href="{% url 'accounting:voucher_detail' v.pk %}">{{ v.number }}</a></td>
+          <td class="text-nowrap">{{ v.voucher_date|date:"d M Y" }}</td>
+          <td>{{ v.voucher_type.code }}</td>
+          <td>{{ v.narration|truncatechars:70 }}</td>
+          <td class="num">{{ v.amount|money }}</td>
+          <td class="small">{{ v.get_source_display }}{% if v.source_ref %}<span class="cell-sub">{{ v.source_ref }}</span>{% endif %}</td>
+          <td>{% status_badge v.status v.get_status_display %}</td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="7" class="empty-state"><i class="bi bi-receipt-cutoff"></i>No vouchers match.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% include "includes/pagination.html" with noun="voucher" noun_plural="vouchers" %}
+{% endblock %}

@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% load erp_tags %}
+{% block title %}{{ title }}{% endblock %}
+{% block page_title %}{{ title }}{% endblock %}
+{% block page_icon %}{% if kind == "DOC" %}bi-egg{% else %}bi-basket{% endif %}{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb"><ol class="breadcrumb">
+  <li class="breadcrumb-item"><a href="{% url 'core:module' 'sales' %}">Sales</a></li>
+  <li class="breadcrumb-item active" aria-current="page">Sales order - {% if kind == "DOC" %}DOC{% else %}Feed{% endif %}</li>
+</ol></nav>
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <div><h2 class="section-title">{{ title }}</h2><div class="text-body-secondary small">{% if kind == "DOC" %}Orders for day-old chicks, made from confirmed bookings at the booking rate.{% else %}Feed orders at the price-chart price. A Manager approves them (never their own) within the customer's credit limit.{% endif %}{% if waiting %} <strong>{{ waiting }} waiting for approval.</strong>{% endif %}</div></div>
+  {% if can_create %}<a class="btn btn-primary" href="{% url 'sales:order_create' %}"><i class="bi bi-plus-lg me-1"></i> New feed order</a>{% elif kind == "DOC" %}<a class="btn btn-outline-primary" href="{% url 'sales:distribution' %}"><i class="bi bi-diagram-2-fill me-1"></i> Confirmed bookings</a>{% endif %}
+</div>
+
+<form method="get" class="table-toolbar accent-pink" role="search"><div class="row g-2">
+  <div class="col-md-7"><input type="search" name="q" value="{{ filter_form.q.value|default:'' }}" class="form-control" placeholder="Order number or customer" aria-label="Search"></div>
+  <div class="col-md-3"><select name="status" class="form-select" aria-label="Status">{% for value, label in filter_form.fields.status.choices %}<option value="{{ value }}" {% if filter_form.status.value == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+  <div class="col-md-2 d-grid"><button class="btn btn-dark" type="submit"><i class="bi bi-funnel me-1"></i> Filter</button></div>
+</div></form>
+
+<div class="card table-card accent-pink">
+  <div class="table-responsive">
+    <table class="table data-table mb-0">
+      <thead><tr><th scope="col">Order</th><th scope="col">Date</th><th scope="col">Customer</th><th scope="col" class="num">Items</th><th scope="col" class="num">Value (৳)</th><th scope="col">Created by</th><th scope="col">Status</th></tr></thead>
+      <tbody>
+      {% for o in page %}
+        <tr>
+          <td><a class="sku" href="{% url 'sales:order_detail' o.pk %}">{{ o }}</a></td>
+          <td class="text-nowrap">{{ o.order_date|date:"d M Y" }}</td>
+          <td>{{ o.customer.name }}<span class="cell-sub">{{ o.customer.code }}</span></td>
+          <td class="num">{{ o.line_count }}</td>
+          <td class="num">{{ o.total|money }}</td>
+          <td class="small">{{ o.created_by.full_name }}</td>
+          <td>{% status_badge o.status o.get_status_display %}</td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="7" class="empty-state"><i class="bi bi-basket"></i>No orders match.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% include "includes/pagination.html" with noun="order" noun_plural="orders" %}
+{% endblock %}

@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}Stock adjustment{% endblock %}
+{% block page_title %}Stock adjustment{% endblock %}
+{% block page_icon %}bi-sliders{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb"><ol class="breadcrumb">
+  <li class="breadcrumb-item"><a href="{% url 'core:module' 'inventory' %}">Inventory</a></li>
+  <li class="breadcrumb-item active" aria-current="page">Stock adjustment</li>
+</ol></nav>
+<div class="row g-3">
+  <div class="col-lg-7">
+    <div class="card">
+      <div class="card-header"><i class="bi bi-sliders me-1"></i> Correct the stock balance</div>
+      <div class="card-body">
+        <p class="text-body-secondary small">Use adjustments for opening balances, stock-count corrections, damage and expiry. Past movements are never edited — to undo a mistake, record an opposite adjustment.</p>
+        <form method="post" novalidate>
+          {% csrf_token %}
+          {% if form.non_field_errors %}<div class="alert alert-danger">{% for e in form.non_field_errors %}<div>{{ e }}</div>{% endfor %}</div>{% endif %}
+          {% include "includes/field.html" with field=form.product %}
+          <div class="mb-3">
+            <span class="form-label d-block">Direction <span class="text-danger" aria-hidden="true">*</span></span>
+            <div class="d-flex flex-wrap gap-3">
+              {% for radio in form.direction %}
+              <div class="form-check">
+                {{ radio.tag }}
+                <label class="form-check-label" for="{{ radio.id_for_label }}">
+                  {% if radio.data.value == "IN" %}<i class="bi bi-plus-circle text-success me-1"></i>{% else %}<i class="bi bi-dash-circle text-danger me-1"></i>{% endif %}{{ radio.choice_label }}
+                </label>
+              </div>
+              {% endfor %}
+            </div>
+            {% for e in form.direction.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}
+          </div>
+          <div class="row g-3">
+            <div class="col-md-5">{% include "includes/field.html" with field=form.quantity %}</div>
+            <div class="col-md-7">{% include "includes/field.html" with field=form.reason %}</div>
+          </div>
+          {% include "includes/field.html" with field=form.note %}
+          <div class="small text-body-secondary mb-3">
+            <strong>Increase:</strong> opening balance, count correction, other ·
+            <strong>Decrease:</strong> count correction, damaged, expired, other
+          </div>
+          <button type="submit" class="btn btn-primary"><i class="bi bi-check2 me-1"></i>Save adjustment</button>
+          <a class="btn btn-link" href="{% url 'inventory:stock_levels' %}">Back to stock</a>
+        </form>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-5">
+    <div class="card h-100">
+      <div class="card-header"><i class="bi bi-clock-history me-1"></i> Recent adjustments</div>
+      {% include "inventory/_movement_rows.html" with movements=recent empty_text="No adjustments yet." %}
+    </div>
+  </div>
+</div>
+{% endblock %}

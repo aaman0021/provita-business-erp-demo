@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}New transport booking{% endblock %}
+{% block page_title %}New transport booking{% endblock %}
+{% block page_icon %}bi-calendar-week{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb"><ol class="breadcrumb">
+  <li class="breadcrumb-item"><a href="{% url 'core:module' 'transportation' %}">Transportation</a></li>
+  <li class="breadcrumb-item"><a href="{% url 'transport:schedule_list' %}">Transport Schedule</a></li>
+  <li class="breadcrumb-item active" aria-current="page">New</li>
+</ol></nav>
+<form method="post" novalidate class="card" style="max-width: 48rem">
+  {% csrf_token %}
+  <div class="card-header"><i class="bi bi-calendar-plus me-1"></i> Booking</div>
+  <div class="card-body"><div class="row g-3">
+    {% if form.non_field_errors %}<div class="col-12"><div class="alert alert-danger mb-0">{% for e in form.non_field_errors %}<div>{{ e }}</div>{% endfor %}</div></div>{% endif %}
+    <div class="col-md-6">{% include "includes/field.html" with field=form.vehicle %}</div>
+    <div class="col-md-6">{% include "includes/field.html" with field=form.driver %}</div>
+    <div class="col-6 col-md-3">{% include "includes/field.html" with field=form.start_date %}</div>
+    <div class="col-6 col-md-3">{% include "includes/field.html" with field=form.end_date %}</div>
+    <div class="col-md-6">{% include "includes/field.html" with field=form.purpose %}</div>
+  </div></div>
+  <div class="card-footer d-flex gap-2">
+    <button type="submit" class="btn btn-primary"><i class="bi bi-save me-1"></i>Book</button>
+    <a class="btn btn-link" href="{% url 'transport:schedule_list' %}">Cancel</a>
+  </div>
+</form>
+{% endblock %}

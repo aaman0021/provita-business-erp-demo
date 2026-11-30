@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% load erp_tags %}
+{% block title %}Categories{% endblock %}
+{% block page_title %}Categories{% endblock %}
+{% block page_icon %}bi-tags{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb"><ol class="breadcrumb">
+  <li class="breadcrumb-item"><a href="{% url 'core:module' 'masters' %}">Masters</a></li>
+  <li class="breadcrumb-item active" aria-current="page">Categories</li>
+</ol></nav>
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <div><h2 class="section-title">Product categories</h2><div class="text-body-secondary small">A category with active products cannot be deactivated.</div></div>
+  <div class="d-flex flex-wrap gap-2">
+    <a class="btn btn-light" href="{% url 'catalog:product_list' %}"><i class="bi bi-box-seam me-1"></i> Items</a>
+    {% if can_manage %}<a class="btn btn-primary" href="{% url 'catalog:category_create' %}"><i class="bi bi-plus-lg me-1"></i> New category</a>{% endif %}
+  </div>
+</div>
+
+<form method="get" class="table-toolbar accent-teal" role="search"><div class="row g-2">
+  <div class="col-md-6"><input type="search" name="q" value="{{ filter_form.q.value|default:'' }}" class="form-control" placeholder="Search categories" aria-label="Search"></div>
+  <div class="col-6 col-md-3">
+    <select name="status" class="form-select" aria-label="Status">
+      {% for value, label in filter_form.fields.status.choices %}
+      <option value="{{ value }}" {% if filter_form.status.value == value %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <input type="hidden" name="sort" value="{{ sort }}">
+  <div class="col-6 col-md-3 d-grid"><button class="btn btn-dark" type="submit"><i class="bi bi-funnel me-1"></i> Filter</button></div>
+</div></form>
+
+<div class="card table-card accent-teal">
+  <div class="table-responsive">
+    <table class="table data-table mb-0">
+      <thead>
+        <tr>
+          {% sort_th "Name" "name" %}
+          <th>Item group</th>
+          <th class="d-none d-md-table-cell">Description</th>
+          {% sort_th "Products" "products" "num" %}
+          <th>Status</th>
+          {% if can_manage %}<th class="actions"><span class="visually-hidden">Actions</span></th>{% endif %}
+        </tr>
+      </thead>
+      <tbody>
+      {% for c in page %}
+        <tr class="{% if not c.is_active %}row-inactive{% endif %}">
+          <td class="fw-semibold"><a href="{% url 'catalog:product_list' %}?category={{ c.pk }}">{{ c.name }}</a></td>
+          <td>{{ c.item_group|default:"—" }}</td>
+          <td class="d-none d-md-table-cell small text-body-secondary">{{ c.description|truncatechars:80|default:"—" }}</td>
+          <td class="num">{{ c.active_product_count }}<small class="text-body-secondary"> / {{ c.product_count }}</small></td>
+          <td>{% include "includes/active_badge.html" with active=c.is_active %}</td>
+          {% if can_manage %}
+          <td class="actions">
+            <div class="dropdown row-actions">
+              <button class="dropdown-toggle" type="button" data-bs-toggle="dropdown" data-bs-popper-config='{"strategy":"fixed"}' aria-expanded="false" aria-label="Actions for {{ c.name }}"><i class="bi bi-three-dots"></i></button>
+              <ul class="dropdown-menu dropdown-menu-end">
+                <li><a class="dropdown-item" href="{% url 'catalog:category_update' c.pk %}"><i class="bi bi-pencil"></i> Edit</a></li>
+                <li><a class="dropdown-item" href="{% url 'catalog:product_list' %}?category={{ c.pk }}"><i class="bi bi-box-seam"></i> View products</a></li>
+                <li><hr class="dropdown-divider"></li>
+                <li>{% url 'catalog:category_set_active' c.pk as toggle_url %}{% include "includes/status_toggle.html" with url=toggle_url is_active=c.is_active name=c.name menu=True %}</li>
+              </ul>
+            </div>
+          </td>
+          {% endif %}
+        </tr>
+      {% empty %}
+        <tr><td colspan="6" class="empty-state"><i class="bi bi-tags"></i>No categories yet.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% include "includes/pagination.html" with noun="category" noun_plural="categories" %}
+{% endblock %}

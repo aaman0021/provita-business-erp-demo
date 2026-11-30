@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Provita ERP logo">
+  <defs>
+    <linearGradient id="lg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fbbf24"/>
+      <stop offset="1" stop-color="#ea580c"/>
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="60" height="60" rx="16" fill="url(#lg)"/>
+  <path d="M22 48V16h12.5c6.6 0 11 4.1 11 10.2S41.1 36.4 34.5 36.4H29V48z M29 30.4h5c2.7 0 4.4-1.6 4.4-4.2S36.7 22 34 22h-5z" fill="#fff"/>
+  <path d="M44 40c4-1 7 1 8 5-4 1-7-1-8-5z" fill="#fff" opacity=".9"/>
+</svg>

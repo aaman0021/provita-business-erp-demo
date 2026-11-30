@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Roles{% endblock %}
+{% block page_title %}Roles{% endblock %}
+{% block page_icon %}bi-person-vcard{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb"><ol class="breadcrumb">
+  <li class="breadcrumb-item"><a href="{% url 'core:module' 'administration' %}">Administration</a></li>
+  <li class="breadcrumb-item active" aria-current="page">Roles</li>
+</ol></nav>
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <div><h2 class="section-title">Roles</h2><div class="text-body-secondary small">Every login has exactly one role. A role's rights are listed under Permissions.</div></div>
+  <a class="btn btn-light" href="{% url 'accounts:permission_list' %}"><i class="bi bi-shield-lock me-1"></i> Permissions</a>
+</div>
+
+<div class="card table-card accent-slate">
+  <div class="table-responsive">
+    <table class="table data-table mb-0">
+      <thead><tr><th scope="col">Role</th><th scope="col" class="num">Active users</th><th scope="col" class="num">Permissions</th><th scope="col">People</th></tr></thead>
+      <tbody>
+      {% for r in roles %}
+        <tr>
+          <td>{% include "includes/role_badge.html" with role=r.code label=r.label %}</td>
+          <td class="num">{{ r.users }}</td>
+          <td class="num">{{ r.count }}</td>
+          <td>{% for u in r.people %}<a href="{% url 'accounts:employee_detail' u.pk %}" class="{% if not u.is_active %}text-body-secondary text-decoration-line-through{% endif %}">{{ u.full_name }}</a>{% if not forloop.last %}, {% endif %}{% empty %}<span class="text-body-secondary">Nobody yet</span>{% endfor %}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

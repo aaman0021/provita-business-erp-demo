@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% load erp_tags %}
+{% block title %}{{ cs }}{% endblock %}
+{% block page_title %}Comparative statement{% endblock %}
+{% block page_icon %}bi-layout-three-columns{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb"><ol class="breadcrumb">
+  <li class="breadcrumb-item"><a href="{% url 'core:module' 'procurement' %}">Procurement</a></li>
+  <li class="breadcrumb-item"><a href="{% url 'purchasing:cs_list' %}">Comparative Statement</a></li>
+  <li class="breadcrumb-item active" aria-current="page">{{ cs }}</li>
+</ol></nav>
+
+<div class="card module-banner mb-3 accent-amber">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+    <div class="d-flex align-items-center gap-3">
+      <span class="module-icon"><i class="bi bi-layout-three-columns"></i></span>
+      <div>
+        <div class="eyebrow">For <a class="sku" href="{% url 'purchasing:pr_detail' cs.requisition.pk %}">{{ cs.requisition }}</a> · {{ cs.requisition.department }}</div>
+        <h2>{{ cs }}</h2>
+        <div class="d-flex flex-wrap align-items-center gap-2">{% status_badge cs.status cs.get_status_display %}<span class="text-body-secondary">{{ cs.requisition.purpose }}</span></div>
+      </div>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+      {% if can_quote %}<a class="btn btn-primary" href="{% url 'purchasing:cs_quote' cs.pk %}"><i class="bi bi-plus-lg me-1"></i> Add quotation</a>{% endif %}
+      {% if cs.purchase_order %}<a class="btn btn-outline-primary" href="{% url 'purchasing:po_detail' cs.purchase_order.pk %}"><i class="bi bi-receipt me-1"></i> {{ cs.purchase_order }}</a>{% endif %}
+    </div>
+  </div>
+  {% if own_statement %}<div class="alert alert-warning py-2 mt-3 mb-0"><i class="bi bi-people me-1"></i>You prepared this statement, so another Manager chooses the supplier.</div>{% endif %}
+  {% if cs.chosen %}<div class="alert alert-success py-2 mt-3 mb-0"><i class="bi bi-trophy me-1"></i><strong>{{ cs.chosen.supplier }}</strong> chosen by {{ cs.decided_by.full_name }} on {{ cs.decided_at|date:"d M Y" }}.{% if cs.justification %} Justification: {{ cs.justification }}{% endif %}</div>{% endif %}
+</div>
+
+{% if quotations %}
+<div class="card table-card accent-amber mb-3">
+  <div class="table-responsive">
+    <table class="table data-table mb-0">
+      <thead>
+        <tr><th scope="col" rowspan="2">Item</th><th scope="col" rowspan="2" class="num">Qty</th>{% for q in quotations %}<th scope="col" class="text-center" colspan="2">{{ q.supplier.name }}{% if q.reference %}<span class="cell-sub">{{ q.reference }}</span>{% endif %}</th>{% endfor %}</tr>
+        <tr>{% for q in quotations %}<th scope="col" class="num">Rate</th><th scope="col" class="num">Amount</th>{% endfor %}</tr>
+      </thead>
+      <tbody>
+      {% for row in rows %}
+        <tr>
+          <td><span class="sku">{{ row.line.product.sku }}</span> {{ row.line.product.name }}</td>
+          <td class="num">{{ row.line.quantity }}</td>
+          {% for price, best, amount in row.cells %}<td class="num{% if best %} fw-semibold text-success{% endif %}">{{ price|money }}</td><td class="num">{{ amount|money }}</td>{% endfor %}
+        </tr>
+      {% endfor %}
+      </tbody>
+      <tfoot>
+        <tr><th colspan="2" class="text-end">Total (৳)</th>{% for q in quotations %}<th colspan="2" class="num{% if q == cheapest %} text-success{% endif %}">{{ q.total|money }}{% if q == cheapest %} <i class="bi bi-star-fill" title="Cheapest"></i>{% endif %}</th>{% endfor %}</tr>
+        <tr><th colspan="2" class="text-end">Delivery (days)</th>{% for q in quotations %}<th colspan="2" class="num">{{ q.delivery_days }}</th>{% endfor %}</tr>
+      </tfoot>
+    </table>
+  </div>
+</div>
+{% else %}
+<div class="card mb-3"><div class="card-body empty-state"><i class="bi bi-layout-three-columns"></i>No quotations yet. Add at least two to compare.</div></div>
+{% endif %}
+
+{% if can_choose %}
+<div class="card mb-3">
+  <div class="card-header"><i class="bi bi-trophy me-1"></i> Choose the supplier</div>
+  <div class="card-body">
+    <form method="post" action="{% url 'purchasing:cs_choose' cs.pk %}" data-confirm="Choose this supplier and create the purchase order?">{% csrf_token %}
+      <div class="row g-3">
+        <div class="col-md-5">
+          <label class="form-label" for="choose-quotation">Supplier</label>
+          <select class="form-select" id="choose-quotation" name="quotation" required>{% for q in quotations %}<option value="{{ q.pk }}" {% if q == cheapest %}selected{% endif %}>{{ q.supplier.name }} — {{ q.total|money }}{% if q == cheapest %} (cheapest){% endif %}</option>{% endfor %}</select>
+        </div>
+        <div class="col-md-7">
+          <label class="form-label" for="choose-justification">Justification <span class="text-body-secondary small">(required if not the cheapest)</span></label>
+          <input class="form-control" id="choose-justification" name="justification" maxlength="500" placeholder="e.g. faster delivery, better quality record">
+        </div>
+      </div>
+      <button class="btn btn-success mt-3" type="submit"><i class="bi bi-check2-circle me-1"></i> Choose and create purchase order</button>
+    </form>
+  </div>
+</div>
+{% endif %}
+
+<div class="card">
+  <div class="card-header"><i class="bi bi-clock-history me-1"></i> History</div>
+  <ul class="list-group list-group-flush">{% for entry in timeline %}<li class="list-group-item small"><span class="text-body-secondary">{{ entry.created_at|date:"d M Y H:i" }}</span> · <strong>{{ entry.get_action_display }}</strong> by {{ entry.actor_employee_id }}</li>{% empty %}<li class="list-group-item small text-body-secondary">No history yet.</li>{% endfor %}</ul>
+</div>
+{% endblock %}

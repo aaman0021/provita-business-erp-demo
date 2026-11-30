@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% load erp_tags %}
+{% block title %}{{ damage }}{% endblock %}
+{% block page_title %}Stock damage{% endblock %}
+{% block page_icon %}bi-exclamation-octagon{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb"><ol class="breadcrumb">
+  <li class="breadcrumb-item"><a href="{% url 'core:module' 'inventory' %}">Inventory</a></li>
+  <li class="breadcrumb-item"><a href="{% url 'inventory:damage_list' %}">Stock damage</a></li>
+  <li class="breadcrumb-item active" aria-current="page">{{ damage }}</li>
+</ol></nav>
+
+<div class="card module-banner mb-3 accent-crimson">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+    <div class="d-flex align-items-center gap-3">
+      <span class="module-icon"><i class="bi bi-exclamation-octagon"></i></span>
+      <div>
+        <div class="eyebrow">{{ damage.get_reason_display }} · found on {{ damage.damage_date|date:"d M Y" }}</div>
+        <h2>{{ damage }}</h2>
+        <div class="d-flex flex-wrap align-items-center gap-2">{% status_badge damage.status damage.get_status_display %}<span class="text-body-secondary">{{ damage.quantity }} {{ damage.product.unit }} of {{ damage.product.sku }} in {{ damage.warehouse.name }}</span></div>
+      </div>
+    </div>
+    {% if can_decide %}
+    <div class="d-flex flex-wrap gap-2">
+      <form method="post" action="{% url 'inventory:damage_approve' damage.pk %}" data-confirm="Approve {{ damage }}? {{ damage.quantity }} {{ damage.product.unit }} will be written off.">{% csrf_token %}<button class="btn btn-primary" type="submit"><i class="bi bi-check2-circle me-1"></i> Approve</button></form>
+      <button class="btn btn-outline-danger" type="button" data-bs-toggle="collapse" data-bs-target="#rejectBox"><i class="bi bi-x-circle me-1"></i> Reject</button>
+    </div>
+    {% endif %}
+  </div>
+  {% if can_decide %}
+  <div class="collapse mt-3" id="rejectBox">
+    <form method="post" action="{% url 'inventory:damage_reject' damage.pk %}">{% csrf_token %}
+      <label class="form-label" for="{{ decision_form.reason.id_for_label }}">Reason for rejecting</label>{{ decision_form.reason }}
+      <button class="btn btn-danger mt-2" type="submit">Reject</button>
+    </form>
+  </div>
+  {% endif %}
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-7"><div class="card"><div class="card-body"><dl class="row details mb-0">
+    <dt class="col-sm-4">Item</dt><dd class="col-sm-8"><a class="sku" href="{% url 'catalog:product_detail' damage.product_id %}">{{ damage.product.sku }}</a> – {{ damage.product.name }}</dd>
+    <dt class="col-sm-4">Warehouse</dt><dd class="col-sm-8">{{ damage.warehouse }}</dd>
+    <dt class="col-sm-4">Quantity</dt><dd class="col-sm-8">{{ damage.quantity }} {{ damage.product.unit }}</dd>
+    {% if can_see_finance %}<dt class="col-sm-4">Value at cost</dt><dd class="col-sm-8">{{ damage.value|money }}</dd>{% endif %}
+    <dt class="col-sm-4">What happened</dt><dd class="col-sm-8">{{ damage.note }}</dd>
+    <dt class="col-sm-4">Reported by</dt><dd class="col-sm-8">{{ damage.created_by.full_name }} · {{ damage.created_at|date:"d M Y H:i" }}</dd>
+    {% if damage.decided_by %}<dt class="col-sm-4">Decided by</dt><dd class="col-sm-8">{{ damage.decided_by.full_name }} · {{ damage.decided_at|date:"d M Y H:i" }}</dd>{% endif %}
+    {% if damage.decision_note %}<dt class="col-sm-4">Reason</dt><dd class="col-sm-8">{{ damage.decision_note }}</dd>{% endif %}
+    <dt class="col-sm-4">Ledger</dt><dd class="col-sm-8">{% if damage.movement %}<span class="sku">{{ damage.movement.reference }}</span> ({{ damage.movement.quantity }}){% else %}<span class="text-body-secondary">Not posted</span>{% endif %}</dd>
+  </dl></div></div></div>
+  <div class="col-lg-5"><div class="card">
+    <div class="card-header"><i class="bi bi-clock-history me-1"></i> History</div>
+    <ul class="list-group list-group-flush">
+      {% for entry in timeline %}<li class="list-group-item small"><span class="text-body-secondary">{{ entry.created_at|date:"d M Y H:i" }}</span> · <strong>{{ entry.get_action_display }}</strong> by {{ entry.actor_employee_id }}</li>{% empty %}<li class="list-group-item small text-body-secondary">No history.</li>{% endfor %}
+    </ul>
+  </div></div>
+</div>
+{% endblock %}

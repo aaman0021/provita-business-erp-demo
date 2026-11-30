@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% load erp_tags %}
+{% block title %}{{ receipt }}{% endblock %}
+{% block page_title %}Goods receipt{% endblock %}
+{% block page_icon %}bi-box-arrow-in-down{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb"><ol class="breadcrumb">
+  <li class="breadcrumb-item"><a href="{% url 'core:module' 'procurement' %}">Procurement</a></li>
+  <li class="breadcrumb-item"><a href="{% url 'purchasing:grn_list' %}">Goods receipts</a></li>
+  <li class="breadcrumb-item active" aria-current="page">{{ receipt }}</li>
+</ol></nav>
+
+<div class="card module-banner mb-3 accent-amber">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+    <div class="d-flex align-items-center gap-3">
+      <span class="module-icon"><i class="bi bi-box-arrow-in-down"></i></span>
+      <div>
+        <div class="eyebrow sku">{{ receipt.grn_number }}</div>
+        <h2>{{ receipt.purchase_order.supplier.name }}</h2>
+        <div class="small text-body-secondary">Received {{ receipt.received_date|date:"d M Y" }} by {{ receipt.received_by.employee_id }} against <a class="sku" href="{% url 'purchasing:po_detail' receipt.purchase_order_id %}">{{ receipt.purchase_order.po_number }}</a></div>
+      </div>
+    </div>
+    <div class="d-flex flex-wrap align-items-center gap-2">
+      {% status_badge "POSTED" "Posted to stock" %}
+      {% if invoice %}<a class="btn btn-outline-primary" href="{% url 'purchasing:pi_detail' invoice.pk %}"><i class="bi bi-file-earmark-ruled me-1"></i> {{ invoice }}</a>
+      {% elif can_invoice %}<a class="btn btn-primary" href="{% url 'purchasing:pi_create' receipt.pk %}"><i class="bi bi-file-earmark-ruled me-1"></i> Enter supplier invoice</a>{% endif %}
+    </div>
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-7">
+    <div class="card">
+      <div class="card-header"><i class="bi bi-list-check me-1"></i> Received lines</div>
+      <div class="table-responsive">
+        <table class="table data-table mb-0">
+          <thead><tr><th>Product</th><th class="num">Quantity</th><th>Stock movement</th><th class="num">Balance after</th></tr></thead>
+          <tbody>
+          {% for line in lines %}
+            <tr>
+              <td><a class="sku" href="{% url 'catalog:product_detail' line.po_line.product_id %}">{{ line.po_line.product.sku }}</a><div class="small text-body-secondary">{{ line.po_line.product.name }}</div></td>
+              <td class="num fw-semibold text-success">+{{ line.quantity }} <small class="text-body-secondary">{{ line.po_line.product.unit }}</small></td>
+              <td class="sku small">{{ line.stock_movement.reference }}</td>
+              <td class="num">{{ line.stock_movement.balance_after }}</td>
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-5">
+    <div class="card"><div class="card-header"><i class="bi bi-truck me-1"></i> Delivery details</div><div class="card-body">
+      <dl class="row details mb-0">
+        <dt class="col-5">Delivery challan</dt><dd class="col-7">{{ receipt.delivery_challan_no|default:"—" }}</dd>
+        <dt class="col-5">Vehicle no.</dt><dd class="col-7">{{ receipt.vehicle_no|default:"—" }}</dd>
+        <dt class="col-5">Driver</dt><dd class="col-7">{{ receipt.driver_name|default:"—" }}{% if receipt.driver_phone %} · {{ receipt.driver_phone }}{% endif %}</dd>
+        <dt class="col-5">Remarks</dt><dd class="col-7">{{ receipt.remarks|default:"—"|linebreaksbr }}</dd>
+        <dt class="col-5">Posted at</dt><dd class="col-7">{{ receipt.created_at|date:"d M Y H:i" }}</dd>
+      </dl>
+    </div></div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% load erp_tags %}
+{% block title %}Delivery orders{% endblock %}
+{% block page_title %}Delivery orders{% endblock %}
+{% block page_icon %}bi-truck-flatbed{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb"><ol class="breadcrumb">
+  <li class="breadcrumb-item"><a href="{% url 'core:module' 'sales' %}">Sales</a></li>
+  <li class="breadcrumb-item active" aria-current="page">Delivery Order</li>
+</ol></nav>
+
+<div class="mb-3"><h2 class="section-title">Delivery orders</h2><div class="text-body-secondary small">Goods leaving the warehouse for approved sales orders. A delivery order takes the stock out at once (and posts its cost of goods sold); never more than is still to deliver or in stock.</div></div>
+
+{% if ready %}
+<div class="card mb-3 border-warning-subtle">
+  <div class="card-header"><i class="bi bi-hourglass-split me-1"></i> Approved orders waiting for delivery</div>
+  <ul class="list-group list-group-flush">
+    {% for o in ready %}
+    <li class="list-group-item d-flex flex-wrap justify-content-between align-items-center gap-2">
+      <span><a class="sku" href="{% url 'sales:order_detail' o.pk %}">{{ o }}</a> {{ o.customer.name }} · {{ o.get_kind_display }} · {% status_badge o.status o.get_status_display %}</span>
+      <a class="btn btn-sm btn-primary" href="{% url 'sales:delivery_create' o.pk %}"><i class="bi bi-truck-flatbed me-1"></i> Deliver</a>
+    </li>
+    {% endfor %}
+  </ul>
+</div>
+{% endif %}
+
+<form method="get" class="table-toolbar accent-pink" role="search"><div class="row g-2">
+  <div class="col-md-10"><input type="search" name="q" value="{{ q }}" class="form-control" placeholder="Delivery or order number, customer" aria-label="Search"></div>
+  <div class="col-md-2 d-grid"><button class="btn btn-dark" type="submit"><i class="bi bi-search me-1"></i> Search</button></div>
+</div></form>
+
+<div class="card table-card accent-pink">
+  <div class="table-responsive">
+    <table class="table data-table mb-0">
+      <thead><tr><th scope="col">Delivery</th><th scope="col">Date</th><th scope="col">Order</th><th scope="col">Customer</th><th scope="col">From</th><th scope="col">Vehicle</th><th scope="col">Status</th><th scope="col">Invoice</th></tr></thead>
+      <tbody>
+      {% for d in page %}
+        <tr>
+          <td><a class="sku" href="{% url 'sales:delivery_detail' d.pk %}">{{ d }}</a></td>
+          <td class="text-nowrap">{{ d.delivery_date|date:"d M Y" }}</td>
+          <td class="sku">{{ d.sales_order }}</td>
+          <td>{{ d.sales_order.customer.name }}</td>
+          <td class="small">{{ d.warehouse.name }}</td>
+          <td class="small">{{ d.vehicle_no|default:"—" }}</td>
+          <td>{% status_badge d.status d.get_status_display %}</td>
+          <td class="sku small">{{ d.invoice|default:"—" }}</td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="8" class="empty-state"><i class="bi bi-truck-flatbed"></i>No delivery orders match.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% include "includes/pagination.html" with noun="delivery order" noun_plural="delivery orders" %}
+{% endblock %}

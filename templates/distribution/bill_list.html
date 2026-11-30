@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% load erp_tags %}
+{% block title %}Trip bills{% endblock %}
+{% block page_title %}Trip bills{% endblock %}
+{% block page_icon %}bi-receipt-cutoff{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb"><ol class="breadcrumb">
+  <li class="breadcrumb-item"><a href="{% url 'core:module' 'transportation' %}">Transportation</a></li>
+  <li class="breadcrumb-item active" aria-current="page">Trip bill</li>
+</ol></nav>
+
+<div class="mb-3"><h2 class="section-title">Trip bills</h2><div class="text-body-secondary small">One bill per completed trip: distance × rate per km + other charges, posted at once to Transport costs.</div></div>
+
+{% if unbilled %}
+<div class="card mb-3 border-warning-subtle">
+  <div class="card-header"><i class="bi bi-hourglass-split me-1"></i> Completed trips not billed yet</div>
+  <ul class="list-group list-group-flush">
+    {% for t in unbilled %}<li class="list-group-item d-flex flex-wrap justify-content-between align-items-center gap-2"><span><a class="sku" href="{% url 'distribution:trip_detail' t.pk %}">{{ t }}</a> {{ t.trip_date|date:"d M Y" }} · {{ t.vehicle }} · {{ t.distance_km }} km</span><a class="btn btn-sm btn-primary" href="{% url 'distribution:bill_create' t.pk %}"><i class="bi bi-receipt-cutoff me-1"></i> Bill</a></li>{% endfor %}
+  </ul>
+</div>
+{% endif %}
+
+<div class="card table-card accent-cyan">
+  <div class="table-responsive">
+    <table class="table data-table mb-0">
+      <thead><tr><th scope="col">Bill</th><th scope="col">Date</th><th scope="col">Trip</th><th scope="col">Vehicle</th><th scope="col" class="num">km</th><th scope="col" class="num">Rate (৳)</th><th scope="col" class="num">Other (৳)</th><th scope="col" class="num">Amount (৳)</th><th scope="col">Voucher</th></tr></thead>
+      <tbody>
+      {% for b in page %}
+        <tr>
+          <td class="sku">{{ b }}</td>
+          <td class="text-nowrap">{{ b.bill_date|date:"d M Y" }}</td>
+          <td><a class="sku" href="{% url 'distribution:trip_detail' b.trip.pk %}">{{ b.trip }}</a></td>
+          <td class="sku">{{ b.trip.vehicle }}</td>
+          <td class="num">{{ b.distance_km }}</td>
+          <td class="num">{{ b.rate_per_km|money }}</td>
+          <td class="num">{{ b.other_charges|money }}</td>
+          <td class="num">{{ b.amount|money }}</td>
+          <td>{% if b.voucher %}<a class="sku small" href="{% url 'accounting:voucher_detail' b.voucher.pk %}">{{ b.voucher }}</a>{% endif %}</td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="9" class="empty-state"><i class="bi bi-receipt-cutoff"></i>No trip bills yet.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% include "includes/pagination.html" with noun="bill" noun_plural="bills" %}
+{% endblock %}

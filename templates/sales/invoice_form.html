@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% load erp_tags %}
+{% block title %}Invoice {{ delivery }}{% endblock %}
+{% block page_title %}New sales invoice{% endblock %}
+{% block page_icon %}bi-receipt{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb"><ol class="breadcrumb">
+  <li class="breadcrumb-item"><a href="{% url 'core:module' 'sales' %}">Sales</a></li>
+  <li class="breadcrumb-item"><a href="{% url 'sales:invoice_list' %}">Sales Invoice</a></li>
+  <li class="breadcrumb-item active" aria-current="page">{{ delivery }}</li>
+</ol></nav>
+
+<div class="row g-3">
+  <div class="col-lg-7">
+    <div class="card table-card accent-pink">
+      <div class="card-header"><i class="bi bi-truck-flatbed me-1"></i> {{ delivery }} · {{ delivery.sales_order.customer.name }} · {{ delivery.delivery_date|date:"d M Y" }}</div>
+      <div class="table-responsive">
+        <table class="table data-table mb-0">
+          <thead><tr><th scope="col">Item</th><th scope="col" class="num">Delivered</th><th scope="col" class="num">Price (৳)</th><th scope="col" class="num">Amount (৳)</th></tr></thead>
+          <tbody>{% for line in lines %}<tr><td><span class="sku">{{ line.order_line.product.sku }}</span> {{ line.order_line.product.name }}</td><td class="num">{{ line.quantity }}</td><td class="num">{{ line.order_line.unit_price|money }}</td><td class="num">{{ line.amount|money }}</td></tr>{% endfor %}</tbody>
+          <tfoot><tr><th colspan="3" class="text-end">Invoice total</th><th class="num">{{ delivery.amount|money }}</th></tr></tfoot>
+        </table>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-5">
+    <form method="post" novalidate class="card">
+      {% csrf_token %}
+      <div class="card-header"><i class="bi bi-receipt me-1"></i> Invoice dates</div>
+      <div class="card-body"><div class="row g-3">
+        {% if form.non_field_errors %}<div class="col-12"><div class="alert alert-danger mb-0">{% for e in form.non_field_errors %}<div>{{ e }}</div>{% endfor %}</div></div>{% endif %}
+        <div class="col-6">{% include "includes/field.html" with field=form.invoice_date %}</div>
+        <div class="col-6">{% include "includes/field.html" with field=form.due_date %}</div>
+      </div><div class="form-text mt-2">The amount is the delivered quantities at the order prices; it cannot be typed.</div></div>
+      <div class="card-footer d-flex gap-2">
+        <button type="submit" class="btn btn-primary"><i class="bi bi-check2-circle me-1"></i>Issue and post</button>
+        <a class="btn btn-link" href="{% url 'sales:delivery_detail' delivery.pk %}">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

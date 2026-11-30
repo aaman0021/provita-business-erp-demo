@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}{% if is_new %}New purchase order{% else %}Edit {{ po }}{% endif %}{% endblock %}
+{% block page_title %}{% if is_new %}New purchase order{% else %}Edit purchase order{% endif %}{% endblock %}
+{% block page_icon %}bi-receipt{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb"><ol class="breadcrumb">
+  <li class="breadcrumb-item"><a href="{% url 'core:module' 'procurement' %}">Procurement</a></li>
+  <li class="breadcrumb-item"><a href="{% url 'purchasing:po_list' %}">Purchase orders</a></li>
+  {% if not is_new %}<li class="breadcrumb-item"><a href="{% url 'purchasing:po_detail' po.pk %}">{{ po }}</a></li>{% endif %}
+  <li class="breadcrumb-item active" aria-current="page">{% if is_new %}New{% else %}Edit{% endif %}</li>
+</ol></nav>
+
+<form method="post" novalidate id="po-form">
+  {% csrf_token %}
+  {% if header.non_field_errors %}<div class="alert alert-danger">{% for e in header.non_field_errors %}<div>{{ e }}</div>{% endfor %}</div>{% endif %}
+  <div class="card mb-3">
+    <div class="card-header"><i class="bi bi-building me-1"></i> Header details</div>
+    <div class="card-body"><div class="row g-3">
+      <div class="col-md-6">{% include "includes/field.html" with field=header.supplier %}</div>
+      <div class="col-6 col-md-3">{% include "includes/field.html" with field=header.order_date %}</div>
+      <div class="col-6 col-md-3">{% include "includes/field.html" with field=header.expected_date %}</div>
+      <div class="col-12">{% include "includes/field.html" with field=header.notes %}</div>
+    </div></div>
+  </div>
+
+  <div class="card mb-3">
+    <div class="card-header d-flex justify-content-between align-items-center">
+      <span><i class="bi bi-list-check me-1"></i> Order lines <span class="text-danger">*</span></span>
+      <button type="button" class="btn btn-sm btn-outline-primary" id="add-line"><i class="bi bi-plus-lg me-1"></i>Add line</button>
+    </div>
+    <div class="card-body">
+      {{ lines.management_form }}
+      {% if lines.non_form_errors %}<div class="alert alert-danger py-2">{% for e in lines.non_form_errors %}<div>{{ e }}</div>{% endfor %}</div>{% endif %}
+      <div class="row g-2 small text-body-secondary fw-semibold d-none d-md-flex mb-1">
+        <div class="col-md-6">Product</div><div class="col-md-2">Quantity</div><div class="col-md-3">Unit cost (৳)</div><div class="col-md-1 text-center">Remove</div>
+      </div>
+      <div id="line-rows">
+        {% for f in lines %}
+        <div class="row g-2 mb-2 line-row">
+          <div class="col-md-6">{{ f.product }}{% for e in f.product.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}</div>
+          <div class="col-6 col-md-2">{{ f.quantity }}{% for e in f.quantity.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}</div>
+          <div class="col-6 col-md-3">{{ f.unit_cost }}{% for e in f.unit_cost.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}</div>
+          <div class="col-md-1 d-flex align-items-center justify-content-md-center"><div class="form-check">{{ f.DELETE }}<label class="form-check-label small d-md-none" for="{{ f.DELETE.id_for_label }}">Remove</label></div></div>
+        </div>
+        {% endfor %}
+      </div>
+      <template id="empty-line">
+        <div class="row g-2 mb-2 line-row">
+          <div class="col-md-6">{{ lines.empty_form.product }}</div>
+          <div class="col-6 col-md-2">{{ lines.empty_form.quantity }}</div>
+          <div class="col-6 col-md-3">{{ lines.empty_form.unit_cost }}</div>
+          <div class="col-md-1 d-flex align-items-center justify-content-md-center"><div class="form-check">{{ lines.empty_form.DELETE }}</div></div>
+        </div>
+      </template>
+      <div class="form-text">One line per product. Leave the unit cost empty to use the product's cost price.</div>
+    </div>
+  </div>
+
+  <div class="d-flex gap-2">
+    <button type="submit" class="btn btn-primary"><i class="bi bi-save me-1"></i>Save draft</button>
+    <a class="btn btn-link" href="{% if is_new %}{% url 'purchasing:po_list' %}{% else %}{% url 'purchasing:po_detail' po.pk %}{% endif %}">Cancel</a>
+  </div>
+</form>
+
+<script>
+// Adds a new empty line by cloning the formset's empty form (server still validates everything).
+document.getElementById("add-line").addEventListener("click", function () {
+  var total = document.getElementById("id_lines-TOTAL_FORMS");
+  var index = parseInt(total.value, 10);
+  var html = document.getElementById("empty-line").innerHTML.replace(/__prefix__/g, index);
+  document.getElementById("line-rows").insertAdjacentHTML("beforeend", html);
+  total.value = index + 1;
+});
+</script>
+{% endblock %}

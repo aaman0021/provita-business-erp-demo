@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}{% if is_new %}New user account{% else %}Edit {{ employee.employee_id }}{% endif %}{% endblock %}
+{% block page_title %}{% if is_new %}New user account{% else %}Edit user account{% endif %}{% endblock %}
+{% block page_icon %}bi-person-plus-fill{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb"><ol class="breadcrumb">
+  <li class="breadcrumb-item"><a href="{% url 'accounts:employee_list' %}">User accounts</a></li>
+  {% if not is_new %}<li class="breadcrumb-item"><a href="{% url 'accounts:employee_detail' employee.pk %}">{{ employee.employee_id }}</a></li>{% endif %}
+  <li class="breadcrumb-item active" aria-current="page">{% if is_new %}New{% else %}Edit{% endif %}</li>
+</ol></nav>
+<div class="row"><div class="col-lg-7">
+  <h2 class="section-title mb-3">{% if is_new %}New login account{% else %}Edit {{ employee.employee_id }}{% endif %}</h2>
+  {% if not is_new %}<p class="text-body-secondary">Employee ID <strong>{{ employee.employee_id }}</strong> is the login ID and cannot be changed.</p>{% endif %}
+  <div class="card"><div class="card-body">
+    <form method="post" novalidate>
+      {% csrf_token %}
+      {% include "includes/form_fields.html" %}
+      <button type="submit" class="btn btn-primary">{% if is_new %}Create account{% else %}Save changes{% endif %}</button>
+      <a class="btn btn-link" href="{% if is_new %}{% url 'accounts:employee_list' %}{% else %}{% url 'accounts:employee_detail' employee.pk %}{% endif %}">Cancel</a>
+    </form>
+  </div></div>
+</div></div>
+{% endblock %}

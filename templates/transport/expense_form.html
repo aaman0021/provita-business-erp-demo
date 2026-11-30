@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block page_title %}{{ title }}{% endblock %}
+{% block page_icon %}{% if rent %}bi-cash-coin{% else %}bi-fuel-pump{% endif %}{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb"><ol class="breadcrumb">
+  <li class="breadcrumb-item"><a href="{% url 'core:module' 'transportation' %}">Transportation</a></li>
+  {% if rent %}<li class="breadcrumb-item"><a href="{% url 'transport:rent_list' %}">Transport rent</a></li>{% else %}<li class="breadcrumb-item"><a href="{% url 'transport:expense_list' %}">Transport expense</a></li>{% endif %}
+  <li class="breadcrumb-item active" aria-current="page">New</li>
+</ol></nav>
+<form method="post" novalidate class="card" style="max-width: 48rem">
+  {% csrf_token %}
+  <div class="card-header"><i class="bi {% if rent %}bi-cash-coin{% else %}bi-fuel-pump{% endif %} me-1"></i> {{ title }}</div>
+  <div class="card-body"><div class="row g-3">
+    {% if form.non_field_errors %}<div class="col-12"><div class="alert alert-danger mb-0">{% for e in form.non_field_errors %}<div>{{ e }}</div>{% endfor %}</div></div>{% endif %}
+    {% for field in form %}<div class="col-md-6">{% include "includes/field.html" with field=field %}</div>{% endfor %}
+  </div><div class="form-text mt-2">Recording posts the voucher at once; a mistake is corrected by a reversal in Accounting.</div></div>
+  <div class="card-footer d-flex gap-2">
+    <button type="submit" class="btn btn-primary"><i class="bi bi-check2-circle me-1"></i>Record and post</button>
+    <a class="btn btn-link" href="{% if rent %}{% url 'transport:rent_list' %}{% else %}{% url 'transport:expense_list' %}{% endif %}">Cancel</a>
+  </div>
+</form>
+{% endblock %}

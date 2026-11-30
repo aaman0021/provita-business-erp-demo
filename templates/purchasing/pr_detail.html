@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% load erp_tags %}
+{% block title %}{{ pr }}{% endblock %}
+{% block page_title %}Purchase requisition{% endblock %}
+{% block page_icon %}bi-clipboard-plus{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb"><ol class="breadcrumb">
+  <li class="breadcrumb-item"><a href="{% url 'core:module' 'procurement' %}">Procurement</a></li>
+  <li class="breadcrumb-item"><a href="{% url 'purchasing:pr_list' %}">Purchase requisition</a></li>
+  <li class="breadcrumb-item active" aria-current="page">{{ pr }}</li>
+</ol></nav>
+
+<div class="card module-banner mb-3 accent-amber">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+    <div class="d-flex align-items-center gap-3">
+      <span class="module-icon"><i class="bi bi-clipboard-plus"></i></span>
+      <div>
+        <div class="eyebrow">{{ pr.department }}{% if pr.needed_by %} · needed by {{ pr.needed_by|date:"d M Y" }}{% endif %}</div>
+        <h2>{{ pr }}</h2>
+        <div class="d-flex flex-wrap align-items-center gap-2">{% status_badge pr.status pr.get_status_display %}<span class="text-body-secondary">{{ pr.purpose }}</span></div>
+      </div>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+      {% if can_submit %}<form method="post" action="{% url 'purchasing:pr_submit' pr.pk %}">{% csrf_token %}<button class="btn btn-primary" type="submit"><i class="bi bi-send me-1"></i> Submit for approval</button></form>{% endif %}
+      {% if can_decide %}
+        <form method="post" action="{% url 'purchasing:pr_approve' pr.pk %}" data-confirm="Approve {{ pr }}?">{% csrf_token %}<button class="btn btn-success" type="submit"><i class="bi bi-check2-circle me-1"></i> Approve</button></form>
+        <button class="btn btn-outline-danger" type="button" data-bs-toggle="collapse" data-bs-target="#rejectBox"><i class="bi bi-x-circle me-1"></i> Reject</button>
+      {% endif %}
+      {% if can_compare %}<form method="post" action="{% url 'purchasing:cs_create' pr.pk %}">{% csrf_token %}<button class="btn btn-primary" type="submit"><i class="bi bi-layout-three-columns me-1"></i> Start comparative statement</button></form>{% endif %}
+      {% if statement %}<a class="btn btn-outline-primary" href="{% url 'purchasing:cs_detail' statement.pk %}"><i class="bi bi-layout-three-columns me-1"></i> {{ statement }}</a>{% endif %}
+      {% if can_cancel %}<form method="post" action="{% url 'purchasing:pr_cancel' pr.pk %}" data-confirm="Cancel {{ pr }}?">{% csrf_token %}<button class="btn btn-outline-secondary" type="submit"><i class="bi bi-slash-circle me-1"></i> Cancel</button></form>{% endif %}
+    </div>
+  </div>
+  {% if own_waiting %}<div class="alert alert-warning py-2 mt-3 mb-0"><i class="bi bi-people me-1"></i>You raised this requisition, so another Manager must approve it.</div>{% endif %}
+  {% if pr.status == "REJECTED" and pr.decision_note %}<div class="alert alert-danger py-2 mt-3 mb-0"><strong>Rejected:</strong> {{ pr.decision_note }}</div>{% endif %}
+  {% if can_decide %}
+  <div class="collapse mt-3" id="rejectBox">
+    <form method="post" action="{% url 'purchasing:pr_reject' pr.pk %}">{% csrf_token %}
+      <label class="form-label" for="reject-reason">Reason for rejecting</label>
+      <input class="form-control" id="reject-reason" name="reason" maxlength="500" required>
+      <button class="btn btn-danger mt-2" type="submit">Reject requisition</button>
+    </form>
+  </div>
+  {% endif %}
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-7">
+    <div class="card table-card accent-amber">
+      <div class="table-responsive">
+        <table class="table data-table mb-0">
+          <thead><tr><th scope="col">Item</th><th scope="col" class="num">Quantity</th><th scope="col" class="num">In stock</th></tr></thead>
+          <tbody>
+          {% for line in lines %}
+            <tr><td><span class="sku">{{ line.product.sku }}</span> {{ line.product.name }}</td><td class="num">{{ line.quantity }} <small class="text-body-secondary">{{ line.product.unit }}</small></td><td class="num">{{ line.product.quantity_on_hand }}</td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-5">
+    <div class="card mb-3"><div class="card-body"><dl class="row details mb-0">
+      <dt class="col-sm-4">Raised by</dt><dd class="col-sm-8">{{ pr.created_by.full_name }} · {{ pr.created_at|date:"d M Y H:i" }}</dd>
+      <dt class="col-sm-4">Decided by</dt><dd class="col-sm-8">{% if pr.decided_by %}{{ pr.decided_by.full_name }} · {{ pr.decided_at|date:"d M Y H:i" }}{% else %}—{% endif %}</dd>
+    </dl></div></div>
+    <div class="card">
+      <div class="card-header"><i class="bi bi-clock-history me-1"></i> History</div>
+      <ul class="list-group list-group-flush">{% for entry in timeline %}<li class="list-group-item small"><span class="text-body-secondary">{{ entry.created_at|date:"d M Y H:i" }}</span> · <strong>{{ entry.get_action_display }}</strong> by {{ entry.actor_employee_id }}</li>{% empty %}<li class="list-group-item small text-body-secondary">No history yet.</li>{% endfor %}</ul>
+    </div>
+  </div>
+</div>
+{% endblock %}

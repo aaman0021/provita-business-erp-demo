@@ -1,0 +1,743 @@
+{
+  "info": {
+    "name": "Provita Business ERP — API v1",
+    "description": "Phase 3 REST API. Run the folders in order (Collection Runner) against the local demo data (python manage.py seed_demo). Choose the environment 'Provita ERP — local'. Every request has tests. See docs/12-api-guide.md.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "apikey",
+    "apikey": [
+      {
+        "key": "key",
+        "value": "Authorization",
+        "type": "string"
+      },
+      {
+        "key": "value",
+        "value": "Token {{token_staff}}",
+        "type": "string"
+      },
+      {
+        "key": "in",
+        "value": "header",
+        "type": "string"
+      }
+    ]
+  },
+  "item": [
+    {
+      "name": "1. Authentication",
+      "item": [
+        {
+          "name": "Token — manager",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"employee_id\": \"{{manager_id}}\", \"password\": \"{{password}}\"}"
+            },
+            "url": "{{base_url}}/auth/token/"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('role is Manager', () => pm.expect(body.role).to.eql('MANAGER'));",
+                  "pm.environment.set('token_manager', body.token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Token — inventory staff",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"employee_id\": \"{{staff_id}}\", \"password\": \"{{password}}\"}"
+            },
+            "url": "{{base_url}}/auth/token/"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.environment.set('token_staff', pm.response.json().token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Token — HR officer",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"employee_id\": \"{{hr_id}}\", \"password\": \"{{password}}\"}"
+            },
+            "url": "{{base_url}}/auth/token/"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.environment.set('token_hr', pm.response.json().token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Wrong password → 401 with a generic message",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"employee_id\": \"PG-9999\", \"password\": \"not-the-password\"}"
+            },
+            "url": "{{base_url}}/auth/token/"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('401 Unauthorized', () => pm.response.to.have.status(401));",
+                  "pm.test('does not reveal whether the ID exists', () => pm.expect(pm.response.json().detail).to.include('Invalid Employee ID or password'));",
+                  "pm.test('no token returned', () => pm.expect(pm.response.json()).to.not.have.property('token'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Who am I (staff)",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/me/"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const me = pm.response.json();",
+                  "pm.test('staff may issue stock', () => pm.expect(me.permissions).to.include('stock.issue'));",
+                  "pm.test('staff may not approve purchase orders', () => pm.expect(me.permissions).to.not.include('purchase.approve'));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "2. Master data",
+      "item": [
+        {
+          "name": "Products (staff) — no money fields",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/products/?page_size=5"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('paginated', () => { pm.expect(body).to.have.property('count'); pm.expect(body.results.length).to.be.at.most(5); });",
+                  "pm.test('cost price hidden from staff', () => pm.expect(body.results[0]).to.not.have.property('cost_price'));",
+                  "pm.environment.set('product_id', body.results[0].id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Products (manager) — with cost price",
+          "request": {
+            "auth": {
+              "type": "apikey",
+              "apikey": [
+                {
+                  "key": "key",
+                  "value": "Authorization",
+                  "type": "string"
+                },
+                {
+                  "key": "value",
+                  "value": "Token {{token_manager}}",
+                  "type": "string"
+                },
+                {
+                  "key": "in",
+                  "value": "header",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "url": "{{base_url}}/products/?page_size=5"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('cost price visible to managers', () => pm.expect(pm.response.json().results[0]).to.have.property('cost_price'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Products — search",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/products/?q=bag"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('every result matches', () => pm.response.json().results.forEach(p => pm.expect((p.sku + ' ' + p.name).toLowerCase()).to.include('bag')));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Suppliers",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/suppliers/"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.environment.set('supplier_id', pm.response.json().results[0].id);"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "3. Stock",
+      "item": [
+        {
+          "name": "Stock ledger (last movements)",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/stock/movements/?page_size=10"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('movements have a signed quantity and a balance', () => pm.response.json().results.forEach(m => { pm.expect(m.quantity).to.not.eql(0); pm.expect(m.balance_after).to.be.at.least(0); }));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Stock adjustment in (+5)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"product\": {{product_id}}, \"direction\": \"IN\", \"quantity\": 5, \"reason\": \"COUNT_CORRECTION\", \"note\": \"Postman test\"}"
+            },
+            "url": "{{base_url}}/stock/movements/adjust/"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('201 Created', () => pm.response.to.have.status(201));",
+                  "const m = pm.response.json();",
+                  "pm.test('movement recorded as ADJUSTMENT_IN +5', () => { pm.expect(m.movement_type).to.eql('ADJUSTMENT_IN'); pm.expect(m.quantity).to.eql(5); });",
+                  "pm.environment.set('balance', m.balance_after);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Issue more than in stock → 400",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"product\": {{product_id}}, \"quantity\": 999999, \"reason\": \"INTERNAL_USE\"}"
+            },
+            "url": "{{base_url}}/stock/movements/issue/"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('400 Bad Request', () => pm.response.to.have.status(400));",
+                  "pm.test('explains the problem', () => pm.expect(pm.response.json()).to.have.property('detail'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Stock movements cannot be changed → 405",
+          "request": {
+            "method": "DELETE",
+            "url": "{{base_url}}/stock/movements/1/"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('405 Method Not Allowed', () => pm.response.to.have.status(405));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "4. Purchase order workflow",
+      "item": [
+        {
+          "name": "Create PO (staff)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{{po_body}}"
+            },
+            "url": "{{base_url}}/purchase-orders/"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "// Build the body from the ids saved by earlier requests; order_date = today (YYYY-MM-DD).",
+                  "pm.variables.set('po_body', JSON.stringify({",
+                  "  supplier: Number(pm.environment.get('supplier_id')),",
+                  "  order_date: new Date().toISOString().slice(0, 10),",
+                  "  notes: 'Created from Postman',",
+                  "  lines: [{ product: Number(pm.environment.get('product_id')), quantity: 3, unit_cost: '10.00' }]",
+                  "}));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('201 Created', () => pm.response.to.have.status(201));",
+                  "const po = pm.response.json();",
+                  "pm.test('starts as DRAFT', () => pm.expect(po.status).to.eql('DRAFT'));",
+                  "pm.test('staff do not see the order total', () => pm.expect(po).to.not.have.property('total'));",
+                  "pm.environment.set('po_id', po.id);",
+                  "pm.environment.set('line_id', po.lines[0].id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Submit (staff)",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/purchase-orders/{{po_id}}/submit/"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('SUBMITTED', () => pm.expect(pm.response.json().status).to.eql('SUBMITTED'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Approve as staff → 403",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/purchase-orders/{{po_id}}/approve/"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('403 Forbidden', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Approve as manager",
+          "request": {
+            "auth": {
+              "type": "apikey",
+              "apikey": [
+                {
+                  "key": "key",
+                  "value": "Authorization",
+                  "type": "string"
+                },
+                {
+                  "key": "value",
+                  "value": "Token {{token_manager}}",
+                  "type": "string"
+                },
+                {
+                  "key": "in",
+                  "value": "header",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "url": "{{base_url}}/purchase-orders/{{po_id}}/approve/"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const po = pm.response.json();",
+                  "pm.test('APPROVED', () => pm.expect(po.status).to.eql('APPROVED'));",
+                  "pm.test('managers see the total (3 × 10.00)', () => pm.expect(po.total).to.eql('30.00'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Receive more than ordered → 400 (nothing received)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"received_date\": \"{{today}}\", \"lines\": [{\"line\": {{line_id}}, \"quantity\": 4}]}"
+            },
+            "url": "{{base_url}}/purchase-orders/{{po_id}}/receive/"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "pm.variables.set('today', new Date().toISOString().slice(0, 10));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('400 Bad Request', () => pm.response.to.have.status(400));",
+                  "pm.test('over-delivery is explained', () => pm.expect(pm.response.json().detail).to.include('Over-delivery'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Receive 2 of 3 (goods receipt)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"received_date\": \"{{today}}\", \"lines\": [{\"line\": {{line_id}}, \"quantity\": 2}], \"delivery_challan_no\": \"DC-POSTMAN\"}"
+            },
+            "url": "{{base_url}}/purchase-orders/{{po_id}}/receive/"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "pm.variables.set('today', new Date().toISOString().slice(0, 10));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('201 Created', () => pm.response.to.have.status(201));",
+                  "const grn = pm.response.json();",
+                  "pm.test('GRN number assigned', () => pm.expect(grn.grn_number).to.match(/^GRN-/));",
+                  "pm.test('2 units received', () => pm.expect(grn.total_quantity).to.eql(2));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Order is now partially received",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/purchase-orders/{{po_id}}/"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const po = pm.response.json();",
+                  "pm.test('PARTIALLY_RECEIVED', () => pm.expect(po.status).to.eql('PARTIALLY_RECEIVED'));",
+                  "pm.test('1 unit outstanding', () => pm.expect(po.lines[0].outstanding).to.eql(1));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject without a reason → 400",
+          "request": {
+            "auth": {
+              "type": "apikey",
+              "apikey": [
+                {
+                  "key": "key",
+                  "value": "Authorization",
+                  "type": "string"
+                },
+                {
+                  "key": "value",
+                  "value": "Token {{token_manager}}",
+                  "type": "string"
+                },
+                {
+                  "key": "in",
+                  "value": "header",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            },
+            "url": "{{base_url}}/purchase-orders/{{po_id}}/reject/"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('400 Bad Request', () => pm.response.to.have.status(400));",
+                  "pm.test('reason is required', () => pm.expect(pm.response.json()).to.have.property('reason'));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "5. Security",
+      "item": [
+        {
+          "name": "No token → 401",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "url": "{{base_url}}/products/"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('401 Unauthorized', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "HR officer cannot read stock data → 403",
+          "request": {
+            "auth": {
+              "type": "apikey",
+              "apikey": [
+                {
+                  "key": "key",
+                  "value": "Authorization",
+                  "type": "string"
+                },
+                {
+                  "key": "value",
+                  "value": "Token {{token_hr}}",
+                  "type": "string"
+                },
+                {
+                  "key": "in",
+                  "value": "header",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "url": "{{base_url}}/stock/movements/"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('403 Forbidden', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Log out (staff) → 204",
+          "request": {
+            "method": "DELETE",
+            "url": "{{base_url}}/auth/logout/"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('204 No Content', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Old token no longer works → 401",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/me/"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('401 Unauthorized', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

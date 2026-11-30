@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% load erp_tags %}
+{% block title %}Transport expenses{% endblock %}
+{% block page_title %}Transport expenses{% endblock %}
+{% block page_icon %}bi-fuel-pump{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb"><ol class="breadcrumb">
+  <li class="breadcrumb-item"><a href="{% url 'core:module' 'transportation' %}">Transportation</a></li>
+  <li class="breadcrumb-item active" aria-current="page">Transport expense</li>
+</ol></nav>
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <div><h2 class="section-title">Transport expenses</h2><div class="text-body-secondary small">Fuel, tolls, repairs and papers per vehicle. Each is posted at once: Dr Transport costs / Cr the bank or cash account. This month: <strong>{{ this_month|money }}</strong>.</div></div>
+  <a class="btn btn-primary" href="{% url 'transport:expense_create' %}"><i class="bi bi-plus-lg me-1"></i> New expense</a>
+</div>
+
+<form method="get" class="table-toolbar accent-cyan" role="search"><div class="row g-2">
+  <div class="col-md-10"><input type="search" name="q" value="{{ q }}" class="form-control" placeholder="Number, vehicle or note" aria-label="Search"></div>
+  <div class="col-md-2 d-grid"><button class="btn btn-dark" type="submit"><i class="bi bi-search me-1"></i> Search</button></div>
+</div></form>
+
+<div class="card table-card accent-cyan">
+  <div class="table-responsive">
+    <table class="table data-table mb-0">
+      <thead><tr><th scope="col">Number</th><th scope="col">Date</th><th scope="col">Vehicle</th><th scope="col">Category</th><th scope="col">Note</th><th scope="col">Paid from</th><th scope="col" class="num">Amount (৳)</th><th scope="col">Voucher</th></tr></thead>
+      <tbody>
+      {% for e in page %}
+        <tr>
+          <td class="sku">{{ e }}</td>
+          <td class="text-nowrap">{{ e.expense_date|date:"d M Y" }}</td>
+          <td class="sku">{{ e.vehicle }}</td>
+          <td>{{ e.get_category_display }}</td>
+          <td class="small">{{ e.note|default:"—" }}{% if e.reference %}<span class="cell-sub">{{ e.reference }}</span>{% endif %}</td>
+          <td class="small">{{ e.paid_from.code }} {{ e.paid_from.name }}</td>
+          <td class="num">{{ e.amount|money }}</td>
+          <td>{% if e.voucher %}<a class="sku small" href="{% url 'accounting:voucher_detail' e.voucher.pk %}">{{ e.voucher }}</a>{% endif %}</td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="8" class="empty-state"><i class="bi bi-fuel-pump"></i>No expenses match.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% include "includes/pagination.html" with noun="expense" noun_plural="expenses" %}
+{% endblock %}

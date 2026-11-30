@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}{% if is_new %}New supplier{% else %}Edit {{ supplier.code }}{% endif %}{% endblock %}
+{% block page_title %}{% if is_new %}New supplier{% else %}Edit supplier{% endif %}{% endblock %}
+{% block page_icon %}bi-truck{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb"><ol class="breadcrumb">
+  <li class="breadcrumb-item"><a href="{% url 'core:module' 'masters' %}">Masters</a></li>
+  <li class="breadcrumb-item"><a href="{% url 'suppliers:supplier_list' %}">Suppliers</a></li>
+  {% if not is_new %}<li class="breadcrumb-item"><a href="{% url 'suppliers:supplier_detail' supplier.pk %}">{{ supplier.code }}</a></li>{% endif %}
+  <li class="breadcrumb-item active" aria-current="page">{% if is_new %}New{% else %}Edit{% endif %}</li>
+</ol></nav>
+<form method="post" novalidate>
+  {% csrf_token %}
+  {% if form.non_field_errors %}<div class="alert alert-danger">{% for e in form.non_field_errors %}<div>{{ e }}</div>{% endfor %}</div>{% endif %}
+  <div class="row g-3">
+    <div class="col-lg-6">
+      <div class="card h-100"><div class="card-header"><i class="bi bi-building me-1"></i> Supplier</div><div class="card-body">
+        {% include "includes/field.html" with field=form.code %}
+        {% include "includes/field.html" with field=form.name %}
+        {% include "includes/field.html" with field=form.notes %}
+      </div></div>
+    </div>
+    <div class="col-lg-6">
+      <div class="card h-100"><div class="card-header"><i class="bi bi-person-lines-fill me-1"></i> Contact</div><div class="card-body">
+        {% include "includes/field.html" with field=form.contact_person %}
+        <div class="row g-3">
+          <div class="col-md-6">{% include "includes/field.html" with field=form.phone %}</div>
+          <div class="col-md-6">{% include "includes/field.html" with field=form.email %}</div>
+        </div>
+        {% include "includes/field.html" with field=form.address %}
+      </div></div>
+    </div>
+  </div>
+  <div class="mt-3">
+    <button type="submit" class="btn btn-primary"><i class="bi bi-check2 me-1"></i>{% if is_new %}Create supplier{% else %}Save changes{% endif %}</button>
+    <a class="btn btn-link" href="{% if is_new %}{% url 'suppliers:supplier_list' %}{% else %}{% url 'suppliers:supplier_detail' supplier.pk %}{% endif %}">Cancel</a>
+  </div>
+</form>
+{% endblock %}

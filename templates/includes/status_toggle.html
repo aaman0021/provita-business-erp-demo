@@ -1,0 +1,15 @@
+{# Deactivate / reactivate. Expects: url, is_active, name (shown in the confirmation), small (optional), menu (render as a dropdown item) #}
+<form method="post" action="{{ url }}" class="{% if menu %}m-0{% else %}d-inline{% endif %}"
+      data-confirm="{% if is_active %}Deactivate {{ name }}? It will no longer be offered for new records.{% else %}Reactivate {{ name }}?{% endif %}">
+  {% csrf_token %}
+  <input type="hidden" name="active" value="{% if is_active %}0{% else %}1{% endif %}">
+  {% if menu %}
+  <button type="submit" class="dropdown-item {% if is_active %}text-danger{% endif %}">
+    <i class="bi {% if is_active %}bi-slash-circle{% else %}bi-arrow-counterclockwise{% endif %}"></i> {% if is_active %}Deactivate{% else %}Reactivate{% endif %}
+  </button>
+  {% else %}
+  <button type="submit" class="btn {% if small %}btn-sm{% endif %} {% if is_active %}btn-outline-danger{% else %}btn-outline-success{% endif %}">
+    <i class="bi {% if is_active %}bi-slash-circle{% else %}bi-arrow-counterclockwise{% endif %} me-1"></i>{% if is_active %}Deactivate{% else %}Reactivate{% endif %}
+  </button>
+  {% endif %}
+</form>

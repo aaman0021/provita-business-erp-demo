@@ -1,0 +1,33 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Django
+/staticfiles/
+/media/
+/logs/
+*.sqlite3
+
+# Secrets - never commit the real .env
+.env
+
+# Playwright
+/test-results/
+/playwright-report/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Claude Code local settings
+.claude/
+
+# Local database backups (pg_dump before migrations, decision D20)
+backups/

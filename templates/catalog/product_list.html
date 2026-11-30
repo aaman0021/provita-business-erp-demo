@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% load erp_tags %}
+{% block title %}Products{% endblock %}
+{% block page_title %}Products{% endblock %}
+{% block page_icon %}bi-box-seam{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb"><ol class="breadcrumb">
+  <li class="breadcrumb-item"><a href="{% url 'core:module' 'masters' %}">Masters</a></li>
+  <li class="breadcrumb-item active" aria-current="page">Products</li>
+</ol></nav>
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <div><h2 class="section-title">Product list</h2><div class="text-body-secondary small">Stock quantities are updated by the Inventory module.</div></div>
+  <div class="d-flex gap-2">
+    <a class="btn btn-light border" href="{% url 'catalog:category_list' %}"><i class="bi bi-tags me-1"></i> Categories</a>
+    {% if can_create %}<a class="btn btn-primary" href="{% url 'catalog:product_create' %}"><i class="bi bi-plus-lg me-1"></i> New product</a>{% endif %}
+  </div>
+</div>
+
+<form method="get" class="table-toolbar accent-teal" role="search"><div class="row g-2">
+  <div class="col-md-4"><input type="search" name="q" value="{{ filter_form.q.value|default:'' }}" class="form-control" placeholder="Search SKU or name" aria-label="Search"></div>
+  <div class="col-6 col-md-2">
+    <select name="category" class="form-select" aria-label="Category">
+      <option value="">All categories</option>
+      {% for c in filter_form.fields.category.queryset %}
+      <option value="{{ c.pk }}" {% if filter_form.category.value|stringformat:"s" == c.pk|stringformat:"s" %}selected{% endif %}>{{ c.name }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="col-6 col-md-2">
+    <select name="stock" class="form-select" aria-label="Stock level">
+      {% for value, label in filter_form.fields.stock.choices %}
+      <option value="{{ value }}" {% if filter_form.stock.value == value %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="col-6 col-md-2">
+    <select name="status" class="form-select" aria-label="Status">
+      {% for value, label in filter_form.fields.status.choices %}
+      <option value="{{ value }}" {% if filter_form.status.value == value %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <input type="hidden" name="sort" value="{{ sort }}">
+  <div class="col-6 col-md-2 d-grid"><button class="btn btn-dark" type="submit"><i class="bi bi-funnel me-1"></i> Filter</button></div>
+</div></form>
+
+<div class="card table-card accent-teal">
+  <div class="table-responsive">
+    <table class="table data-table mb-0">
+      <thead>
+        <tr>
+          {% sort_th "SKU" "sku" %}
+          {% sort_th "Name" "name" %}
+          {% sort_th "Category" "category" "d-none d-md-table-cell" %}
+          {% sort_th "Selling price" "price" "num d-none d-lg-table-cell" %}
+          {% sort_th "On hand" "stock" "num" %}
+          <th>Stock</th>
+          <th class="d-none d-md-table-cell">Status</th>
+        </tr>
+      </thead>
+      <tbody>
+      {% for p in page %}
+        <tr class="{% if not p.is_active %}row-inactive{% endif %}">
+          <td><a class="sku" href="{% url 'catalog:product_detail' p.pk %}">{{ p.sku }}</a></td>
+          <td>{{ p.name }}</td>
+          <td class="d-none d-md-table-cell">{{ p.category.name }}</td>
+          <td class="num d-none d-lg-table-cell">{{ p.selling_price|money }}</td>
+          <td class="num">{{ p.quantity_on_hand }} <small class="text-body-secondary">{{ p.unit }}</small></td>
+          <td>{% include "includes/stock_badge.html" with status=p.stock_status label=p.stock_status_label %}</td>
+          <td class="d-none d-md-table-cell">{% include "includes/active_badge.html" with active=p.is_active %}</td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="7" class="empty-state"><i class="bi bi-box-seam"></i>No products match your search.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% include "includes/pagination.html" with noun="product" noun_plural="products" %}
+{% endblock %}

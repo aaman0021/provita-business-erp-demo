@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% load erp_tags %}
+{% block title %}Purchase requisitions{% endblock %}
+{% block page_title %}Purchase requisitions{% endblock %}
+{% block page_icon %}bi-clipboard-plus{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb"><ol class="breadcrumb">
+  <li class="breadcrumb-item"><a href="{% url 'core:module' 'procurement' %}">Procurement</a></li>
+  <li class="breadcrumb-item active" aria-current="page">Purchase requisition</li>
+</ol></nav>
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <div><h2 class="section-title">Purchase requisitions</h2><div class="text-body-secondary small">Requests to buy. A Manager approves them (never their own), then the supplier quotations are compared.{% if waiting %} <strong>{{ waiting }} waiting for approval.</strong>{% endif %}</div></div>
+  <a class="btn btn-primary" href="{% url 'purchasing:pr_create' %}"><i class="bi bi-plus-lg me-1"></i> New requisition</a>
+</div>
+
+<form method="get" class="table-toolbar accent-amber" role="search"><div class="row g-2">
+  <div class="col-md-7"><input type="search" name="q" value="{{ filter_form.q.value|default:'' }}" class="form-control" placeholder="Number, department or purpose" aria-label="Search"></div>
+  <div class="col-md-3"><select name="status" class="form-select" aria-label="Status">{% for value, label in filter_form.fields.status.choices %}<option value="{{ value }}" {% if filter_form.status.value == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+  <div class="col-md-2 d-grid"><button class="btn btn-dark" type="submit"><i class="bi bi-funnel me-1"></i> Filter</button></div>
+</div></form>
+
+<div class="card table-card accent-amber">
+  <div class="table-responsive">
+    <table class="table data-table mb-0">
+      <thead><tr><th scope="col">Number</th><th scope="col">Department</th><th scope="col">Purpose</th><th scope="col" class="num">Items</th><th scope="col">Needed by</th><th scope="col">Raised by</th><th scope="col">Status</th></tr></thead>
+      <tbody>
+      {% for pr in page %}
+        <tr>
+          <td><a class="sku" href="{% url 'purchasing:pr_detail' pr.pk %}">{{ pr }}</a></td>
+          <td>{{ pr.department }}</td>
+          <td>{{ pr.purpose|truncatechars:60 }}</td>
+          <td class="num">{{ pr.line_count }}</td>
+          <td class="text-nowrap">{{ pr.needed_by|date:"d M Y"|default:"—" }}</td>
+          <td class="small">{{ pr.created_by.full_name }}<span class="cell-sub">{{ pr.created_at|date:"d M Y" }}</span></td>
+          <td>{% status_badge pr.status pr.get_status_display %}</td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="7" class="empty-state"><i class="bi bi-clipboard-plus"></i>No requisitions match.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% include "includes/pagination.html" with noun="requisition" noun_plural="requisitions" %}
+{% endblock %}

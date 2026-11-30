@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% load erp_tags %}
+{% block title %}{{ voucher }}{% endblock %}
+{% block page_title %}GL voucher{% endblock %}
+{% block page_icon %}bi-receipt-cutoff{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb"><ol class="breadcrumb">
+  <li class="breadcrumb-item"><a href="{% url 'core:module' 'accounting' %}">Accounting</a></li>
+  <li class="breadcrumb-item"><a href="{% url 'accounting:voucher_list' %}">GL voucher</a></li>
+  <li class="breadcrumb-item active" aria-current="page">{{ voucher }}</li>
+</ol></nav>
+
+<div class="card module-banner mb-3 accent-emerald">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+    <div class="d-flex align-items-center gap-3">
+      <span class="module-icon"><i class="bi bi-receipt-cutoff"></i></span>
+      <div>
+        <div class="eyebrow">{{ voucher.voucher_type }} · {{ voucher.voucher_date|date:"d M Y" }} · {{ voucher.get_source_display }}{% if voucher.source_ref %} {{ voucher.source_ref }}{% endif %}</div>
+        <h2>{{ voucher }}</h2>
+        <div class="d-flex flex-wrap align-items-center gap-2">{% status_badge voucher.status voucher.get_status_display %}<span class="text-body-secondary">{{ voucher.narration }}</span></div>
+      </div>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+      {% if can_post %}<form method="post" action="{% url 'accounting:voucher_post' voucher.pk %}" data-confirm="Post {{ voucher }}? Posted vouchers cannot be changed.">{% csrf_token %}<button class="btn btn-primary" type="submit"><i class="bi bi-check2-circle me-1"></i> Post</button></form>{% endif %}
+      {% if can_delete %}<form method="post" action="{% url 'accounting:voucher_delete' voucher.pk %}" data-confirm="Delete draft {{ voucher }}?">{% csrf_token %}<button class="btn btn-outline-danger" type="submit"><i class="bi bi-trash me-1"></i> Delete draft</button></form>{% endif %}
+      {% if can_reverse %}<button class="btn btn-outline-danger" type="button" data-bs-toggle="collapse" data-bs-target="#reverseBox"><i class="bi bi-arrow-counterclockwise me-1"></i> Reverse</button>{% endif %}
+    </div>
+  </div>
+  {% if own_draft %}<div class="alert alert-warning py-2 mt-3 mb-0"><i class="bi bi-people me-1"></i>You created this draft, so another person must post it (maker–checker).</div>{% endif %}
+  {% if can_reverse %}
+  <div class="collapse mt-3" id="reverseBox">
+    <form method="post" action="{% url 'accounting:voucher_reverse' voucher.pk %}">{% csrf_token %}
+      <label class="form-label" for="reverse-reason">Reason for the reversal</label>
+      <input class="form-control" id="reverse-reason" name="reason" maxlength="400" required>
+      <button class="btn btn-danger mt-2" type="submit">Post reversal</button>
+    </form>
+  </div>
+  {% endif %}
+</div>
+
+<div class="card table-card accent-emerald mb-3">
+  <div class="table-responsive">
+    <table class="table data-table mb-0">
+      <thead><tr><th scope="col">Account</th><th scope="col" class="d-none d-md-table-cell">Type</th><th scope="col">Description</th><th scope="col" class="num">Debit (৳)</th><th scope="col" class="num">Credit (৳)</th></tr></thead>
+      <tbody>
+      {% for line in lines %}
+        <tr>
+          <td><span class="sku">{{ line.account.code }}</span> {{ line.account.name }}</td>
+          <td class="d-none d-md-table-cell small">{{ line.account.group.get_account_type_display }}</td>
+          <td class="small">{{ line.description|default:"—" }}</td>
+          <td class="num">{% if line.debit %}{{ line.debit|money }}{% endif %}</td>
+          <td class="num">{% if line.credit %}{{ line.credit|money }}{% endif %}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+      <tfoot><tr><th colspan="3" class="text-end">Totals</th><th class="num">{{ debit|money }}</th><th class="num">{{ credit|money }}</th></tr></tfoot>
+    </table>
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-6"><div class="card"><div class="card-body"><dl class="row details mb-0">
+    <dt class="col-sm-4">Created by</dt><dd class="col-sm-8">{{ voucher.created_by.full_name }} · {{ voucher.created_at|date:"d M Y H:i" }}</dd>
+    <dt class="col-sm-4">Posted by</dt><dd class="col-sm-8">{% if voucher.posted_by %}{{ voucher.posted_by.full_name }} · {{ voucher.posted_at|date:"d M Y H:i" }}{% else %}—{% endif %}</dd>
+    {% if voucher.reversal_of %}<dt class="col-sm-4">Reverses</dt><dd class="col-sm-8"><a href="{% url 'accounting:voucher_detail' voucher.reversal_of.pk %}">{{ voucher.reversal_of }}</a></dd>{% endif %}
+    {% if reversed_by %}<dt class="col-sm-4">Reversed by</dt><dd class="col-sm-8"><a href="{% url 'accounting:voucher_detail' reversed_by.pk %}">{{ reversed_by }}</a></dd>{% endif %}
+  </dl></div></div></div>
+  <div class="col-lg-6"><div class="card">
+    <div class="card-header"><i class="bi bi-clock-history me-1"></i> History</div>
+    <ul class="list-group list-group-flush">{% for entry in timeline %}<li class="list-group-item small"><span class="text-body-secondary">{{ entry.created_at|date:"d M Y H:i" }}</span> · <strong>{{ entry.get_action_display }}</strong> by {{ entry.actor_employee_id }}</li>{% empty %}<li class="list-group-item small text-body-secondary">System voucher — posted with its document.</li>{% endfor %}</ul>
+  </div></div>
+</div>
+{% endblock %}

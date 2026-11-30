@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Add quotation · {{ cs }}{% endblock %}
+{% block page_title %}Add quotation{% endblock %}
+{% block page_icon %}bi-layout-three-columns{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb"><ol class="breadcrumb">
+  <li class="breadcrumb-item"><a href="{% url 'core:module' 'procurement' %}">Procurement</a></li>
+  <li class="breadcrumb-item"><a href="{% url 'purchasing:cs_list' %}">Comparative Statement</a></li>
+  <li class="breadcrumb-item"><a href="{% url 'purchasing:cs_detail' cs.pk %}">{{ cs }}</a></li>
+  <li class="breadcrumb-item active" aria-current="page">Add quotation</li>
+</ol></nav>
+
+<form method="post" novalidate>
+  {% csrf_token %}
+  {% if form.non_field_errors %}<div class="alert alert-danger">{% for e in form.non_field_errors %}<div>{{ e }}</div>{% endfor %}</div>{% endif %}
+  <div class="card mb-3">
+    <div class="card-header"><i class="bi bi-building me-1"></i> Supplier</div>
+    <div class="card-body"><div class="row g-3">
+      <div class="col-md-6">{% include "includes/field.html" with field=form.supplier %}</div>
+      <div class="col-6 col-md-3">{% include "includes/field.html" with field=form.reference %}</div>
+      <div class="col-6 col-md-3">{% include "includes/field.html" with field=form.delivery_days %}</div>
+    </div></div>
+  </div>
+  <div class="card mb-3">
+    <div class="card-header"><i class="bi bi-cash-coin me-1"></i> Unit prices (৳) — every item must be priced</div>
+    <div class="card-body"><div class="row g-3">
+      {% for field in form.price_fields %}<div class="col-md-6">{% include "includes/field.html" with field=field %}</div>{% endfor %}
+    </div></div>
+  </div>
+  <div class="d-flex gap-2">
+    <button type="submit" class="btn btn-primary"><i class="bi bi-save me-1"></i>Add quotation</button>
+    <a class="btn btn-link" href="{% url 'purchasing:cs_detail' cs.pk %}">Cancel</a>
+  </div>
+</form>
+{% endblock %}
