@@ -52,6 +52,18 @@ class TestSeedDemo:
 
         assert check_stock_integrity() == []
 
+    def test_seed_is_complete_whatever_the_administrators_id(self, db, settings):
+        """Regression DEF-016: procurement demo data was skipped unless the Administrator was PG-0001."""
+        from apps.distribution.models import Trip
+        from apps.purchasing.models import PurchaseInvoice, PurchaseRequisition, SupplierPayment
+        from apps.sales.models import SalesInvoice
+
+        settings.DEBUG = True
+        User.objects.create_superuser(employee_id="BOSS-77", password="some-pass-1", full_name="Any Admin")
+        call_command("seed_demo")
+        for model in (PurchaseRequisition, PurchaseInvoice, SupplierPayment, SalesInvoice, Trip):
+            assert model.objects.exists(), model.__name__
+
     def test_seed_refuses_without_debug(self, admin_emp, settings):
         settings.DEBUG = False
         with pytest.raises(CommandError):

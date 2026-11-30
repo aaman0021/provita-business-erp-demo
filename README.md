@@ -1,4 +1,4 @@
-# Provita Business ERP — Operations & Inventory Module
+# Provita Business ERP
 
 Internship project (Software Development + Software Quality Assurance).
 **Stack:** Python 3.13 · Django 5.2 LTS · PostgreSQL 17 · Bootstrap 5.3 · pytest · Playwright · Postman
@@ -8,19 +8,24 @@ All development, test and demo data is **fictional**.
 
 ---
 
-## Features so far
-| Module | Status |
+## Modules
+| Module | What it does |
 |---|---|
-| Login with **Employee ID** + password, lockout after 5 failed attempts, 30-min idle timeout | ✅ Done |
-| Roles: Administrator · Manager · Inventory Staff (enforced on the server) | ✅ Done |
-| **Administration** — create employee accounts / Employee IDs, edit, change role, deactivate, reset password | ✅ Done |
-| Colourful dashboard with module tiles and module pages | ✅ Done |
-| Activity log (append-only) | ✅ Recording · viewer coming |
-| **Masters** — products, categories, suppliers (search, filters, sorting, deactivation) | ✅ Done |
-| **Inventory** — stock on hand, issue, adjustments, permanent stock ledger, integrity check | ✅ Done |
-| **Procurement** — purchase orders, approval/rejection, goods receipts (GRN) with delivery details | ✅ Done |
-| **Store requisitions** — request → approve → issue from the store | ✅ Done |
-| **Reports** — low stock, movements, valuation, purchases | 🔜 Next |
+| **Administration** | Employee ID login with lockout, users and 5 roles, HR records, warehouses, approval policies, activity log |
+| **Inventory** | Stock per warehouse, permanent stock ledger, adjustments, putaway, damage, transfers, store requisitions |
+| **Master** | Item groups, categories and items, suppliers, sales people, banks, terms and conditions |
+| **Accounting** | Chart of accounts, double-entry vouchers (maker–checker), automatic postings from stock and money events |
+| **Procurement** | Requisitions, comparative statements, purchase orders, goods receipts, invoices (three-way match), payments |
+| **Sales** | Customers with credit limits, price chart, day-old-chick bookings, orders, deliveries, invoices, receipts |
+| **Distribution** | Delivery orders and trips |
+| **Transportation** | Vehicles and papers, drivers and helpers, schedules, vehicle distribution, bills, expenses, rent |
+| **Reports** | Inventory, master, accounts (trial balance, profit & loss, balance sheet), procurement, sales, distribution, transport; CSV |
+| **IT Support** | Tickets and the ticket desk |
+
+Also: REST API with token login ([guide](docs/12-api-guide.md)). Every permission is enforced on the server (default deny).
+Quality evidence: [test summary](docs/qa/test-summary-report.md), [traceability](docs/qa/traceability-matrix.md),
+[defect log](docs/qa/defect-log.md), [test results](docs/test-results/README.md).
+Hosting and second-computer setup: [deployment guide](docs/13-deployment-guide.md).
 
 Login IDs and passwords are not published. New employees get the default password from your own `.env` unless the admin types another one.
 > ⚠️ The simple password policy is for local development and the demo only — see [docs/06 §1.1](docs/06-security-and-authorization-risks.md).
@@ -87,11 +92,12 @@ Lint:
 | `apps/purchasing/tests/`, `apps/requisitions/tests/` | 72-case state-transition tables, approval/receiving/issuing rules, **parallel-transaction tests**, screens |
 | `apps/core/tests/` | Dashboard modules, shared helpers, demo-data command |
 | `tests/test_url_permissions.py` | The full permission matrix — fails if any URL has no access-control test |
-| `tests/e2e/` | Playwright browser tests (planned) |
+| `tests/test_live_settings.py` | The hosted-site settings are strict (HTTPS, encrypted database, secrets from the environment) |
+| `tests/e2e/` | 12 Playwright browser journeys |
 
 ## Project layout
 ```
-config/            settings (base / dev / test / demo), URLs
+config/            settings (base / dev / test / demo / live), URLs
 apps/accounts/     Employee user model, roles, permissions.py, login, employee management
 apps/audit/        Append-only ActivityLog and log_activity()
 apps/catalog/      Categories and products

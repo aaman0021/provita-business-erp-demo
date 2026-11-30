@@ -183,7 +183,9 @@ COMPANY_NAME = env("COMPANY_NAME", "Provita Feed Limited")
 PROJECT_NAME = env("PROJECT_NAME", "Provita Feed & Chicks")
 
 LOG_DIR = BASE_DIR / "logs"
-LOG_DIR.mkdir(exist_ok=True)
+LOG_TO_FILE = env_bool("LOG_TO_FILE", True)  # off on the live site: hosts keep the console output
+if LOG_TO_FILE:
+    LOG_DIR.mkdir(exist_ok=True)
 LOGGING = {
     "version": 1,
     "disable_existing_loggers": False,
@@ -200,3 +202,6 @@ LOGGING = {
     },
     "loggers": {"django": {"handlers": ["console", "file"], "level": "INFO"}},
 }
+if not LOG_TO_FILE:
+    del LOGGING["handlers"]["file"]
+    LOGGING["loggers"]["django"]["handlers"] = ["console"]

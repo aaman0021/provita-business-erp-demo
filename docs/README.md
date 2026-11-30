@@ -20,6 +20,7 @@
 | 10 | [Development log](10-development-log.md) | Step-by-step record of what was built, owner requests, tests |
 | 11 | [User guide](11-user-guide.md) | Logging in, navigation, roles, administrator tasks |
 | 12 | [API guide](12-api-guide.md) | REST API v1: authentication, endpoints, status codes, Postman collection |
+| 13 | [Deployment guide](13-deployment-guide.md) | Live demo site, second computer, settings |
 | — | [Project structure plan](Project_Structure_Plan.md) | **Current plan:** one company, one project, the owner's 10 modules and the 3-week schedule |
 | — | [Enterprise upgrade plan](Enterprise_Upgrade_Plan.md) | Phases 1–3, design rules, decisions D10–D22 |
 

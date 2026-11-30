@@ -644,8 +644,8 @@ class Command(BaseCommand):
         from apps.suppliers.models import Supplier
 
         created = {"purchase requisitions": 0, "purchase invoices": 0, "supplier payments": 0}
-        users = {u.employee_id: u for u in User.objects.filter(employee_id__in=["PG-0001", "PG-0002", "PG-0003"])}
-        if len(users) < 3:
+        users = {u.employee_id: u for u in User.objects.filter(employee_id__in=["PG-0002", "PG-0003"])}
+        if len(users) < 2:
             return created
         manager, store = users["PG-0002"], users["PG-0003"]
         products = {p.sku: p for p in Product.objects.filter(sku__in=["RM-SBM-01", "RM-FISHMEAL-01", "RM-RICEPOL-01"])}

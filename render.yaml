@@ -1,0 +1,20 @@
+# Render blueprint for the demo site. The database is a separate hosted PostgreSQL (DATABASE_URL).
+services:
+  - type: web
+    name: provita-business-erp-demo
+    runtime: python
+    plan: free
+    region: singapore
+    buildCommand: pip install -r requirements.txt && python manage.py collectstatic --noinput
+    startCommand: python manage.py migrate --noinput && gunicorn config.wsgi:application --bind 0.0.0.0:$PORT --workers 1 --threads 4 --timeout 60
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.13.5
+      - key: DJANGO_SETTINGS_MODULE
+        value: config.settings.live
+      - key: DJANGO_SECRET_KEY
+        generateValue: true
+      - key: DATABASE_URL
+        sync: false
+      - key: DEFAULT_EMPLOYEE_PASSWORD
+        sync: false

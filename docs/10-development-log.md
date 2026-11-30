@@ -365,6 +365,22 @@ The navy/neutral look from Phase 1 (decision D10) was reverted. The warm theme i
 
 ---
 
+## Step 20 — Publishing and live-site preparation (2026-11-30)
+**Owner request:** show the project away from the development PC; prepare it for hosting without changing the password rules.
+
+- Login details removed from the documents and the code; the default password comes only from the environment. The project
+  was published on GitHub as a fresh copy.
+- **Live settings** (`config/settings/live.py`): DEBUG off, HTTPS only, secure cookies, encrypted database connection
+  (`DATABASE_URL`), console logging, Django admin off, static files by WhiteNoise; the site refuses to start with a weak
+  key or a wrong database address. `render.yaml`, gunicorn and WhiteNoise added; [deployment guide](13-deployment-guide.md).
+- **Checked** in a Linux container with gunicorn on an empty throwaway database (512 MB limit, about 130 MB used):
+  migrations, demo data, HTTPS redirect, unknown host refused, secure cookies, login, static files, main pages.
+  Not yet deployed to a host.
+- **Found:** DEF-016 (demo data skipped procurement unless the Administrator had one fixed ID) — fixed, with a regression test.
+- **Found:** hashed static files failed on Bootstrap's missing source map; plain compressed files are used instead.
+
+---
+
 ## How to continue (next steps)
 1. ~~Masters~~ — done (step 3).
 2. ~~Inventory~~ — done (step 4).
