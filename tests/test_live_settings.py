@@ -15,8 +15,7 @@ GOOD = {
     "DJANGO_SECRET_KEY": "Qw7-zX2_mK9vB4nL6pR8sT1yH3jD5gF0cA-eU7iO2kM9xZ4bN6vW8",
     "DATABASE_URL": "postgresql://u%40x:p%2Fw@db.example.test:6543/erp",
     "DEFAULT_EMPLOYEE_PASSWORD": "only-for-this-test",
-    "RENDER_EXTERNAL_HOSTNAME": "erp.example.test",
-    "DJANGO_ALLOWED_HOSTS": "localhost",
+    "DJANGO_ALLOWED_HOSTS": "localhost,erp.example.test",
     "LOG_TO_FILE": "False",
 }
 SHOW = """

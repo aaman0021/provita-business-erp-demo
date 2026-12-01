@@ -49,8 +49,8 @@ ON_VERCEL = bool(os.environ.get("VERCEL"))
 if ON_VERCEL:
     DATABASES["default"]["CONN_MAX_AGE"] = 0  # short-lived functions: never hold database connections open
 
-# Host names the platforms tell us about; DJANGO_ALLOWED_HOSTS works anywhere.
-for _name in ("RENDER_EXTERNAL_HOSTNAME", "VERCEL_PROJECT_PRODUCTION_URL", "VERCEL_URL", "VERCEL_BRANCH_URL"):
+# Host names Vercel tells us about; DJANGO_ALLOWED_HOSTS works anywhere.
+for _name in ("VERCEL_PROJECT_PRODUCTION_URL", "VERCEL_URL", "VERCEL_BRANCH_URL"):
     if os.environ.get(_name) and os.environ[_name] not in ALLOWED_HOSTS:
         ALLOWED_HOSTS.append(os.environ[_name])
 CSRF_TRUSTED_ORIGINS = [f"https://{h}" for h in ALLOWED_HOSTS if h not in {"localhost", "127.0.0.1"}]
@@ -64,14 +64,13 @@ SECURE_HSTS_SECONDS = 3600
 SECURE_CONTENT_TYPE_NOSNIFF = True
 SECURE_REFERRER_POLICY = "same-origin"
 
-# Static files are collected, compressed and served by WhiteNoise.
+# Static files: served by Vercel itself, or by WhiteNoise on any other host.
 MIDDLEWARE.insert(
     MIDDLEWARE.index("django.middleware.security.SecurityMiddleware") + 1, "whitenoise.middleware.WhiteNoiseMiddleware"
 )
 STORAGES = {
     "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
     "staticfiles": {
-        # Vercel runs collectstatic and serves the files from its own network.
         "BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"
         if ON_VERCEL
         else "whitenoise.storage.CompressedStaticFilesStorage"

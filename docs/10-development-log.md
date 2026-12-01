@@ -393,6 +393,16 @@ The navy/neutral look from Phase 1 (decision D10) was reverted. The warm theme i
 
 ---
 
+## Step 22 — Demonstration site moved to Vercel (2026-12-01)
+**Owner request:** deploy on Vercel and remove Render.
+
+- The site runs on Vercel (Singapore) with the same hosted database. Checked without saving anything: public pages, HTTPS,
+  refusals (API 401, missing CSRF token 403, source files 404), and as Administrator 111 pages, 69 document pages and 16
+  reports without errors; trial balance and balance sheet balanced; stock page fits 375 px. Other roles not checked there.
+- `render.yaml`, the Render host name and gunicorn removed; the [deployment guide](13-deployment-guide.md) describes Vercel only.
+
+---
+
 ## How to continue (next steps)
 1. ~~Masters~~ — done (step 3).
 2. ~~Inventory~~ — done (step 4).
