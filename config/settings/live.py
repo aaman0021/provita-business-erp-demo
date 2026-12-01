@@ -45,9 +45,13 @@ def database_from_url(url: str) -> dict:
 
 DATABASES = {"default": database_from_url(env("DATABASE_URL"))}
 
-# Render sets RENDER_EXTERNAL_HOSTNAME, Vercel sets VERCEL_URL; DJANGO_ALLOWED_HOSTS works anywhere.
-for _name in ("RENDER_EXTERNAL_HOSTNAME", "VERCEL_URL"):
-    if os.environ.get(_name):
+ON_VERCEL = bool(os.environ.get("VERCEL"))
+if ON_VERCEL:
+    DATABASES["default"]["CONN_MAX_AGE"] = 0  # short-lived functions: never hold database connections open
+
+# Host names the platforms tell us about; DJANGO_ALLOWED_HOSTS works anywhere.
+for _name in ("RENDER_EXTERNAL_HOSTNAME", "VERCEL_PROJECT_PRODUCTION_URL", "VERCEL_URL", "VERCEL_BRANCH_URL"):
+    if os.environ.get(_name) and os.environ[_name] not in ALLOWED_HOSTS:
         ALLOWED_HOSTS.append(os.environ[_name])
 CSRF_TRUSTED_ORIGINS = [f"https://{h}" for h in ALLOWED_HOSTS if h not in {"localhost", "127.0.0.1"}]
 
@@ -66,5 +70,10 @@ MIDDLEWARE.insert(
 )
 STORAGES = {
     "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
-    "staticfiles": {"BACKEND": "whitenoise.storage.CompressedStaticFilesStorage"},
+    "staticfiles": {
+        # Vercel runs collectstatic and serves the files from its own network.
+        "BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"
+        if ON_VERCEL
+        else "whitenoise.storage.CompressedStaticFilesStorage"
+    },
 }

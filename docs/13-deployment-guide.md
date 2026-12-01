@@ -35,14 +35,37 @@ The Docker database stays on the PC for development. The live site uses its own 
    Then **close that PowerShell window**, so later commands use the local database again.
 4. Open the site's `https://…onrender.com` address and log in.
 
+### A2. The same site on Vercel
+
+The hosted database and its data are used as they are; only the web host is different.
+
+1. In Vercel choose *Add New → Project* and import this GitHub repository. The framework is detected as Django; leave the build
+   settings empty. `vercel.json` sets the region (Singapore) and leaves the documents and tests out.
+2. Under *Environment Variables* (Production) add:
+
+   | Variable | Value |
+   |---|---|
+   | `DJANGO_SETTINGS_MODULE` | `config.settings.live` |
+   | `DJANGO_SECRET_KEY` | a new random text of 40+ characters |
+   | `DATABASE_URL` | the hosted database's connection string; the **pooled** one is best here |
+   | `DEFAULT_EMPLOYEE_PASSWORD` | the password of the demo accounts |
+
+3. Deploy. Vercel collects and serves the static files itself.
+4. If the site asks visitors for a Vercel login, switch *Settings → Deployment Protection → Vercel Authentication* off or to
+   *Standard Protection* for this project, and use the main `….vercel.app` address.
+
+Vercel does not create tables. When the database structure changes, run `manage.py migrate` from the PC with the live settings
+(section A, step 3) before deploying. On a new database, run it before creating the Administrator.
+
 **Know before the demo**
-- A free service sleeps when unused; the first page can take about a minute. Open it 5 minutes early.
+- A free service sleeps when unused; the first page can take about a minute on Render (usually less on Vercel). Open it 5
+  minutes early.
 - The site is public. Five wrong passwords lock an account for 15 minutes, so a stranger could lock a known Employee ID.
   Use an Administrator ID that is not in the published code.
 - The activity log records the host's proxy address instead of the visitor's IP address.
 - Django's own admin site (`/django-admin/`) is switched off on the live site.
 - **Reset:** delete and recreate the hosted database, restart the service (it creates the tables) and repeat step 3.
-- **Delete after the defence:** delete the Render service, the hosted database and, if required, the GitHub repository.
+- **Delete after the defence:** delete the Render service or Vercel project, the hosted database and, if required, the GitHub repository.
 
 ## B. Second computer (laptop, works without internet)
 

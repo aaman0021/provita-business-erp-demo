@@ -4,6 +4,7 @@ import json
 import os
 import subprocess
 import sys
+import tomllib
 from pathlib import Path
 
 import pytest
@@ -25,7 +26,8 @@ print(json.dumps({"debug": s.DEBUG, "db": [db["USER"], db["PASSWORD"], db["HOST"
   "ssl": db["OPTIONS"]["sslmode"], "hosts": s.ALLOWED_HOSTS, "csrf": s.CSRF_TRUSTED_ORIGINS,
   "cookies": [s.SESSION_COOKIE_SECURE, s.CSRF_COOKIE_SECURE], "redirect": s.SECURE_SSL_REDIRECT,
   "handlers": sorted(s.LOGGING["handlers"]), "admin": s.ADMIN_SITE_ENABLED,
-  "whitenoise": s.MIDDLEWARE[1], "min_length": s.PASSWORD_MIN_LENGTH}))
+  "whitenoise": s.MIDDLEWARE[1], "min_length": s.PASSWORD_MIN_LENGTH, "age": db["CONN_MAX_AGE"],
+  "static": s.STORAGES["staticfiles"]["BACKEND"].rsplit(".", 1)[-1]}))
 """
 
 
@@ -46,6 +48,37 @@ def test_live_settings_are_strict():
     assert got["handlers"] == ["console"]
     assert got["whitenoise"] == "whitenoise.middleware.WhiteNoiseMiddleware"
     assert got["min_length"] == 8  # the owner's password rule is the same as in development
+
+
+def test_vercel_settings():
+    env = {**os.environ, **GOOD, "VERCEL": "1", "VERCEL_PROJECT_PRODUCTION_URL": "erp.vercel.example"}
+    env.pop("DJANGO_SETTINGS_MODULE")
+    code = "import config.wsgi, os; print(os.environ['DJANGO_SETTINGS_MODULE'])" + SHOW
+    result = subprocess.run(
+        [sys.executable, "-c", code], cwd=ROOT, env=env, capture_output=True, text=True, timeout=120
+    )
+    assert result.returncode == 0, result.stderr
+    module, values = result.stdout.strip().splitlines()[-2:]
+    got = json.loads(values)
+    assert module == "config.settings.live" and got["debug"] is False
+    assert "erp.vercel.example" in got["hosts"] and "https://erp.vercel.example" in got["csrf"]
+    assert got["age"] == 0 and got["static"] == "StaticFilesStorage"
+
+
+def test_local_wsgi_still_uses_the_development_settings():
+    env = {k: v for k, v in os.environ.items() if k not in {"DJANGO_SETTINGS_MODULE", "VERCEL"}}
+    code = "import config.wsgi, os; print(os.environ['DJANGO_SETTINGS_MODULE'])"
+    result = subprocess.run(
+        [sys.executable, "-c", code], cwd=ROOT, env=env, capture_output=True, text=True, timeout=120
+    )
+    assert result.stdout.strip() == "config.settings.dev", result.stderr
+
+
+def test_dependencies_are_the_same_in_both_files():
+    """Hosts read either requirements.txt or pyproject.toml."""
+    pinned = [x.strip() for x in (ROOT / "requirements.txt").read_text("utf-8").splitlines()]
+    listed = tomllib.loads((ROOT / "pyproject.toml").read_text("utf-8"))["project"]["dependencies"]
+    assert [x for x in pinned if x and not x.startswith("#")] == listed
 
 
 def test_key_generated_by_the_host_is_accepted():

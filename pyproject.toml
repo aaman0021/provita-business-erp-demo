@@ -3,6 +3,17 @@ name = "provita-erp"
 version = "0.1.0"
 description = "Provita Group ERP - Business Operations & Inventory module (internship project)"
 requires-python = ">=3.12"
+# Keep in step with requirements.txt (checked by tests/test_live_settings.py).
+dependencies = [
+    "Django==5.2.19",
+    "psycopg[binary]==3.3.8",
+    "djangorestframework==3.18.3",
+    "whitenoise==6.12.0",
+    "gunicorn==27.0.1",
+]
+
+[tool.uv]
+package = false  # an application, not a library
 
 [tool.pytest.ini_options]
 DJANGO_SETTINGS_MODULE = "config.settings.test"

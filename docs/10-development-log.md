@@ -381,6 +381,18 @@ The navy/neutral look from Phase 1 (decision D10) was reverted. The warm theme i
 
 ---
 
+## Step 21 — Support for Vercel (2026-12-01)
+**Owner request:** move the demonstration site from Render to Vercel. The hosted database stays the same.
+
+- `vercel.json` (Singapore region, documents and tests left out), `.python-version`; `wsgi.py` and `manage.py` choose the live
+  settings on Vercel. On Vercel the live settings use plain static files (the host serves them), accept its host names and do
+  not keep database connections open. The Render setup is unchanged.
+- Dependencies are now also listed in `pyproject.toml`, because a host may read either file; a test keeps both lists equal.
+- **Checked:** clean install from `pyproject.toml` only, static files, migrations and demo data on an empty throwaway database,
+  login, main pages, HTTPS redirect, unknown host refused. Not yet run on Vercel itself.
+
+---
+
 ## How to continue (next steps)
 1. ~~Masters~~ — done (step 3).
 2. ~~Inventory~~ — done (step 4).
